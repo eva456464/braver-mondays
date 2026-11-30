@@ -3,7 +3,6 @@
   "origin": "https://bravermondays.com",
   "reviewMode": false,
   "businessEmail": "hello@bravermondays.com",
-  "legalBusinessName": "",
   "metaPixelId": "",
   "products": [
     {
@@ -15,7 +14,7 @@
       "price": 19,
       "currency": "USD",
       "duration": "About 60 minutes working independently",
-      "checkoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-manageable-workweek",
+      "checkoutUrl": "https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev/checkout?product=workweek",
       "path": "/workbooks/manageable-workweek/",
       "image": "/assets/workweek-01.webp",
       "workbookPages": 24,
@@ -40,8 +39,7 @@
         }
       ],
       "standardPrice": 29,
-      "sampleCheckoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-workweek-sample",
-      "checkoutEnabled": false,
+      "checkoutEnabled": true,
       "sampleEnabled": false
     },
     {
@@ -53,7 +51,7 @@
       "price": 19,
       "currency": "USD",
       "duration": "About 60 minutes working independently",
-      "checkoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-delegation",
+      "checkoutUrl": "https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev/checkout?product=delegation",
       "path": "/workbooks/delegation/",
       "image": "/assets/delegation-01.webp",
       "workbookPages": 20,
@@ -78,8 +76,7 @@
         }
       ],
       "standardPrice": 29,
-      "sampleCheckoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-delegation-sample",
-      "checkoutEnabled": false,
+      "checkoutEnabled": true,
       "sampleEnabled": false
     },
     {
@@ -91,7 +88,7 @@
       "price": 19,
       "currency": "USD",
       "duration": "About 60 minutes working independently",
-      "checkoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-difficult-conversations",
+      "checkoutUrl": "https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev/checkout?product=difficult-conversations",
       "path": "/workbooks/difficult-conversations/",
       "image": "/assets/workbook-01.webp",
       "workbookPages": 20,
@@ -116,8 +113,7 @@
         }
       ],
       "standardPrice": 29,
-      "sampleCheckoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-conversation-sample",
-      "checkoutEnabled": false,
+      "checkoutEnabled": true,
       "sampleEnabled": false
     }
   ],
@@ -130,13 +126,13 @@
     "price": 35,
     "standardPrice": 57,
     "currency": "USD",
-    "checkoutUrl": "https://ogorodnic4.gumroad.com/l/braver-mondays-complete-collection",
+    "checkoutUrl": "https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev/checkout?product=bundle",
     "image": "/assets/workbook-01.webp",
-    "checkoutEnabled": false
+    "checkoutEnabled": true
   },
   "deliveryMode": "immediate",
-  "mode": "email-first",
-  "paymentsEnabled": false,
+  "mode": "direct-paypal",
+  "paymentsEnabled": true,
   "emailProvider": "Kit",
   "emailForms": {
     "samples": {

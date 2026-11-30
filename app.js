@@ -34,7 +34,7 @@
   if(fab&&'IntersectionObserver' in window){
     const visible=new Set();
     const observer=new IntersectionObserver(entries=>{entries.forEach(e=>e.isIntersecting?visible.add(e.target):visible.delete(e.target));fab.hidden=visible.size>0;},{threshold:0,rootMargin:'24px 0px 24px 0px'});
-    $$('[data-email-sample],[data-sample],[data-waitlist],footer').filter(b=>b!==fab&&!b.closest('dialog')).forEach(b=>observer.observe(b));
+    $$('[data-email-sample],[data-sample],[data-waitlist],[data-buy],footer').filter(b=>b!==fab&&!b.closest('dialog')).forEach(b=>observer.observe(b));
   }
   const compactMedia=matchMedia('(max-width:760px)');
   function compactSections(){ $$('.mobile-details').forEach(d=>d.open=!compactMedia.matches); }
@@ -79,7 +79,7 @@
     $('#sample-field').hidden=!choosing;$('#sample-field').disabled=!choosing;
     $('#email-eyebrow').textContent=sample?'FREE SAMPLES':'JOIN THE LAUNCH WAITLIST';
     $('#email-title').textContent=sample?'Get 3 free samples by email.':(p?'Be first to get the full workbook.':'Be first to get the full workbooks.');
-    $('#email-workshop').innerHTML=sample?(choosing?'Pick a workbook and try real exercises from it before it launches.':'Try real exercises from the workbook before it launches.'):`<span class="launch-pricing"><span class="launch-pricing-label">ALL 3 WORKBOOKS · LAUNCH PRICE</span><span class="launch-pricing-main"><strong class="launch-pricing-amount">$35</strong><span class="launch-pricing-saving">Save $22</span></span><span class="launch-pricing-comparison">Bought separately: <s aria-label="57 dollars">$57</s> <span>($19 each)</span></span></span><span class="launch-pricing-note">One workbook: <strong>$19.</strong> Join free; no payment today.</span>`;
+    $('#email-workshop').innerHTML=sample?(choosing?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.'):`<span class="launch-pricing"><span class="launch-pricing-label">ALL 3 WORKBOOKS · LAUNCH PRICE</span><span class="launch-pricing-main"><strong class="launch-pricing-amount">$35</strong><span class="launch-pricing-saving">Save $22</span></span><span class="launch-pricing-comparison">Bought separately: <s aria-label="57 dollars">$57</s> <span>($19 each)</span></span></span><span class="launch-pricing-note">One workbook: <strong>$19.</strong> Join free; no payment today.</span>`;
     // Show what the visitor gets: the workbook cover and what's in it.
     const item=p||(!sample&&selectedTopic==='bundle'?config?.bundle:null),summary=$('#sample-summary');
     summary.hidden=!item||choosing;
@@ -93,7 +93,7 @@
     $('#signup-trust').innerHTML=(sample?['Free','No card needed','Unsubscribe anytime']:['Free to join','Not an order','Unsubscribe anytime']).map(t=>`<li>${t}</li>`).join('');
     $('#signup-email').disabled=!open;$('#signup-name').disabled=!open;$('#signup-submit').disabled=!open;
     $('#signup-status').textContent=open?'':'Email signup is being connected. No address is collected yet.';
-    $('#switch-waitlist').hidden=!sample;
+    $('#switch-waitlist').hidden=true;
     if(ready)form.action=settings.action;else form.removeAttribute('action');
   }
   function openSignup(intent,topic){selectedIntent=intent;sampleChooser=intent==='sample'&&topic==='choose';selectedTopic=sampleChooser?null:(topic||'all');hideSignupDone();$('#demand-form').reset();configureSignup();openDialog('#email-dialog');}
@@ -150,7 +150,7 @@
       current=i;const c=covers[i];
       covers.forEach((el,j)=>{const pos=(j-i+3)%3;el.classList.toggle('slot-front',pos===0);el.classList.toggle('slot-right',pos===1);el.classList.toggle('slot-left',pos===2);el.setAttribute('aria-pressed',pos===0);});
       chips.forEach(b=>{const on=b.dataset.cover===c.dataset.cover;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',on);});
-      $('#cover-title').textContent=c.dataset.title;$('#cover-line').textContent=c.dataset.line;$('#cover-waitlist').dataset.waitlist=c.dataset.cover;
+      $('#cover-title').textContent=c.dataset.title;$('#cover-line').textContent=c.dataset.line;$('#cover-waitlist').dataset.buy=c.dataset.cover;
     }
     covers.forEach((c,i)=>c.addEventListener('click',()=>{stopAuto();showCover(i);}));
     chips.forEach(b=>b.addEventListener('click',()=>{stopAuto();showCover(ids.indexOf(b.dataset.cover));}));
@@ -208,7 +208,7 @@
   if(angles[angle]&&$('#campaign-intro')){$('#campaign-intro').textContent=angles[angle];activateMoment({'missed-deadline':0,'former-peer':1,'workload':2}[angle]);}
   const artWorkload='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><rect x="35" y="23" width="170" height="108" rx="8" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M35 49h170M68 14v22M172 14v22" stroke="#176f65" stroke-width="3" stroke-linecap="round"/><path d="M56 72h34M104 72h34M152 72h30M56 95h34M104 95h34" stroke="#176f65" stroke-width="9" stroke-linecap="round"/><path d="m158 98 7 7 15-17" stroke="#b9523b" stroke-width="3" stroke-linecap="round"/></svg>';
   const artFeedback='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><path d="M22 25h130v65H73L51 109V90H22V25Z" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M172 55h46v67h-27l-20 17v-17h-53v-16" stroke="#b9523b" stroke-width="2" fill="none"/><path d="M45 47h84M45 64h61" stroke="#176f65" stroke-width="5" stroke-linecap="round"/></svg>';
-  function renderCatalog(filter='All'){if(!$('#catalog-grid')||!config)return;const products=config.products.filter(p=>filter==='All'||p.category===filter);$('#catalog-count').textContent=`${products.length} workbook${products.length===1?'':'s'}`;$('#catalog-grid').innerHTML=products.map(p=>{const planned=p.status==='planned';return `<article class="product-tile"><div class="product-art ${planned?escape(p.id):''}">${planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}" alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`}</div><p class="tile-status">${escape(p.category)} · ${planned?'Planned topic':'PDF workbook'}</p><h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2><p>${escape(p.description)}</p>${planned?'':`<p class="tile-format">${p.workbookPages}-page workbook + ${p.guidePages}-page guide<br>Examples, practice and reusable tools · About 60 minutes working independently</p>`}<div class="tile-bottom">${planned?'<span>Not yet available</span>':`<span>Free sample · Full workbook planned</span><a href="${escape(p.path)}">Explore workbook ↗︎</a>`}</div></article>`;}).join('');}
+  function renderCatalog(filter='All'){if(!$('#catalog-grid')||!config)return;const products=config.products.filter(p=>filter==='All'||p.category===filter);$('#catalog-count').textContent=`${products.length} workbook${products.length===1?'':'s'}`;$('#catalog-grid').innerHTML=products.map(p=>{const planned=p.status==='planned';return `<article class="product-tile"><div class="product-art ${planned?escape(p.id):''}">${planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}" alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`}</div><p class="tile-status">${escape(p.category)} · ${planned?'Planned topic':'PDF workbook'}</p><h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2><p>${escape(p.description)}</p>${planned?'':`<p class="tile-format">${p.workbookPages}-page workbook + ${p.guidePages}-page guide<br>Examples, practice and reusable tools · About 60 minutes working independently</p>`}<div class="tile-bottom">${planned?'<span>Not yet available</span>':`<span>$19 · Workbook + guide</span><a href="${escape(p.path)}">Explore workbook ↗︎</a>`}</div></article>`;}).join('');}
   $$('[data-filter]').forEach(b=>b.addEventListener('click',()=>{$$('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});renderCatalog(b.dataset.filter);}));
   const choices=$$('[data-hours]');
   function updateCapacity(){const saved=choices.filter(x=>x.checked).reduce((n,x)=>n+Number(x.dataset.hours),0);const remaining=25-saved,gap=remaining-15;$('#capacity-demand').textContent=remaining+' h';$('#capacity-gap').textContent=gap?gap+' hours still need a decision':'The plan fits the 15 hours available';$('#capacity-result').classList.toggle('balanced',gap===0);$('#capacity-fill').style.width=(remaining/25*100)+'%';$('#capacity-note').textContent=gap?'Choose agreed changes below. Protect the 4.5-hour contingency already set aside.':'Scope, timing and ownership now fit. Confirm every agreement; if the peer cannot help, the 3-hour gap returns.';}
@@ -223,13 +223,31 @@
   function activateDecision(i,focus=false){decisions.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const d=decisionContent[i];['title','words','reason'].forEach(k=>$('#decision-'+k).textContent=d[k]);$('#decision-number').textContent='0'+(i+1);$('#decision-panel').setAttribute('aria-labelledby','decision-tab-'+i);if(focus)decisions[i].focus();}
   decisions.forEach((b,i)=>b.addEventListener('click',()=>activateDecision(i)));
   keyboardTabs(decisions,activateDecision);
-  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configureSignup();setupContact();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
+  function configurePurchases(){
+    document.querySelectorAll('[data-buy]').forEach(button=>{
+      const product=button.dataset.buy==='bundle'?config.bundle:config.products.find(p=>p.id===button.dataset.buy);
+      const ready=!!(config.paymentsEnabled&&product?.checkoutEnabled&&product.checkoutUrl);
+      button.disabled=!ready;
+      if(!ready)button.title='Purchases are not open yet.';
+    });
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-buy]');
+    if(!button)return;
+    event.preventDefault();
+    const product=button.dataset.buy==='bundle'?config?.bundle:config?.products.find(p=>p.id===button.dataset.buy);
+    if(!config?.paymentsEnabled||!product?.checkoutEnabled)return;
+    const checkout=new URL(product.checkoutUrl);
+    if(checkout.origin!=='https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev')return;
+    window.location.assign(checkout.href);
+  });
+  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();setupContact();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
   if('IntersectionObserver'in window){if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-motion');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target);}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}const sticky=$('#mobile-purchase'),cta=$('.hero-actions');
     if(sticky&&cta){
       let pastHero=false,offerVisible=false,footerVisible=false;
       const updateSticky=()=>{sticky.hidden=!pastHero||offerVisible||footerVisible;};
       new IntersectionObserver(entries=>{const e=entries[0];pastHero=!e.isIntersecting&&e.boundingClientRect.top<0;updateSticky();},{threshold:0}).observe(cta);
-      const offerButton=$('#offer [data-waitlist]');
+      const offerButton=$('#offer [data-buy]');
       if(offerButton)new IntersectionObserver(entries=>{offerVisible=entries[0].isIntersecting;updateSticky();},{threshold:0}).observe(offerButton);
       new IntersectionObserver(entries=>{footerVisible=entries[0].isIntersecting;updateSticky();},{threshold:0}).observe($('footer'));
     }}
