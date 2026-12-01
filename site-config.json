@@ -179,10 +179,5 @@
         "formId": 10125726
       }
     }
-  },
-  "contactForm": {
-    "provider": "Web3Forms",
-    "endpoint": "https://api.web3forms.com/submit",
-    "accessKey": ""
   }
 }

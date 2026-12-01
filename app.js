@@ -8,6 +8,25 @@
   let consent=null;
   try {const c=JSON.parse(localStorage.getItem('bravermondays_consent_v1') || localStorage.getItem('firstlead_consent_v1'));if(c && ['granted','denied'].includes(c.value) && Date.now()-c.at<180*86400000)consent=c.value;} catch {}
   const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fromThreads = new URLSearchParams(location.search).get('utm_source')?.toLowerCase()==='threads';
+  const checkoutOrigins = new Set(['https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev', 'https://checkout.bravermondays.com']);
+  function checkoutHref(value){
+    try{
+      const url=new URL(value);
+      if(!checkoutOrigins.has(url.origin)||url.pathname!=='/checkout')return '';
+      if(fromThreads)url.searchParams.set('utm_source','threads');
+      return url.href;
+    }catch{return '';}
+  }
+  function carryThreadsSource(root=document){
+    if(!fromThreads)return;
+    root.querySelectorAll('a[href]').forEach(link=>{
+      const url=new URL(link.href);
+      if(url.origin!==location.origin||!(url.pathname==='/'||url.pathname.startsWith('/workbooks/')))return;
+      url.searchParams.set('utm_source','threads');
+      link.href=url.href;
+    });
+  }
   let dialogReturnFocus=null;
   // Start focus on the dialog heading rather than the close button, so no focus ring flashes on "×" when a dialog opens.
   function openDialog(id){if(!document.activeElement.closest('dialog'))dialogReturnFocus=document.activeElement;$$('dialog[open]').forEach(d=>d.close());const d=$(id);if(d&&!d.open){d.showModal();const h=$('h2',d);if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}}
@@ -130,7 +149,7 @@
     $('#sample-field').hidden=!choosing;$('#sample-field').disabled=!choosing;
     $('#email-eyebrow').textContent=sample?'FREE SAMPLES':'JOIN THE LAUNCH WAITLIST';
     $('#email-title').textContent=sample?'Get 3 free samples by email.':(p?'Be first to get the full workbook.':'Be first to get the full workbooks.');
-    $('#email-workshop').innerHTML=sample?(choosing?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.'):`<span class="launch-pricing"><span class="launch-pricing-label">ALL 3 WORKBOOKS · LAUNCH PRICE</span><span class="launch-pricing-main"><strong class="launch-pricing-amount">$35</strong><span class="launch-pricing-saving">Save $22</span></span><span class="launch-pricing-comparison">Bought separately: <s aria-label="57 dollars">$57</s> <span>($19 each)</span></span></span><span class="launch-pricing-note">One workbook: <strong>$19.</strong> Join free; no payment today.</span>`;
+    $('#email-workshop').innerHTML=sample?(choosing?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.'):`<span class="launch-pricing"><span class="launch-pricing-label">ALL 3 WORKBOOKS</span><span class="launch-pricing-main"><strong class="launch-pricing-amount">$35</strong><span class="launch-pricing-saving">Save $22</span></span><span class="launch-pricing-comparison">Bought separately: <s aria-label="57 dollars">$57</s> <span>($19 each)</span></span></span><span class="launch-pricing-note">One workbook: <strong>$19.</strong> Join free; no payment today.</span>`;
     // Show what the visitor gets: the workbook cover and what's in it.
     const item=p||(!sample&&selectedTopic==='bundle'?config?.bundle:null),summary=$('#sample-summary');
     summary.hidden=!item||choosing;
@@ -199,7 +218,7 @@
       current=i;const c=covers[i];
       covers.forEach((el,j)=>{const pos=(j-i+3)%3;el.classList.toggle('slot-front',pos===0);el.classList.toggle('slot-right',pos===1);el.classList.toggle('slot-left',pos===2);el.setAttribute('aria-pressed',pos===0);});
       chips.forEach(b=>{const on=b.dataset.cover===c.dataset.cover;b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',on);});
-      $('#cover-title').textContent=c.dataset.title;$('#cover-line').textContent=c.dataset.line;$('#cover-waitlist').dataset.buy=c.dataset.cover;
+      $('#cover-title').textContent=c.dataset.title;$('#cover-line').textContent=c.dataset.line;const buy=$('#cover-waitlist');buy.dataset.buy=c.dataset.cover;if(config)configurePurchase(buy);
     }
     covers.forEach((c,i)=>c.addEventListener('click',()=>{stopAuto();showCover(i);}));
     chips.forEach(b=>b.addEventListener('click',()=>{stopAuto();showCover(ids.indexOf(b.dataset.cover));}));
@@ -221,28 +240,6 @@
   $$('a.samples-download[download]').forEach(a=>{
     if(!window.fetch||!window.URL?.createObjectURL)return;
     fetch(a.getAttribute('href')).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{a.href=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));autoDownload(a);}).catch(()=>{});
-  });
-  // Contact form: messages go to us through Web3Forms, so no email address is shown on the site.
-  // Links stay hidden until an access key is set in site-config.json.
-  const contactReady=()=>!!(config?.contactForm?.accessKey&&config.contactForm.endpoint);
-  function setupContact(){const on=contactReady(),email=config?.businessEmail;$$('[data-contact]').forEach(b=>{if(!on&&email){const a=document.createElement('a');a.href='mailto:'+email;a.className=b.className;a.textContent=b.textContent;b.replaceWith(a);}else b.hidden=!on;});$('#success-help').hidden=!(on||email);}
-  function openContact(topic,email){
-    const f=$('#contact-form');f.reset();$('#contact-start').hidden=false;$('#contact-done').hidden=true;$('#contact-status').textContent='';
-    if(topic)$('#contact-topic').value=topic;if(email)$('#contact-email').value=email;
-    openDialog('#contact-dialog');
-  }
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-contact]');if(!b)return;e.preventDefault();openContact(b.dataset.topic,b.dataset.topic==='samples'?$('#success-email').textContent:'');});
-  $('#contact-form').addEventListener('submit',async e=>{
-    e.preventDefault();const f=e.target;
-    if(!contactReady()){$('#contact-status').textContent='The contact form is being connected. Please try again soon.';return;}
-    const btn=$('#contact-submit'),label=btn.textContent,d=Object.fromEntries(new FormData(f)),topic=$('#contact-topic').selectedOptions[0].textContent;
-    btn.disabled=true;btn.textContent='Sending…';$('#contact-status').textContent='';
-    try{
-      const j=await (await fetch(config.contactForm.endpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:config.contactForm.accessKey,subject:`Braver Mondays website: ${topic}`,from_name:'Braver Mondays website',name:d.name||'(not given)',email:d.email,topic,message:d.message,page:location.pathname,botcheck:d.botcheck||''})})).json();
-      if(j.success){$('#contact-start').hidden=true;$('#contact-done').hidden=false;$('#contact-done-title').focus({preventScroll:true});}
-      else $('#contact-status').textContent='Sorry, that didn’t send. Please try again in a moment.';
-    }catch{$('#contact-status').textContent='Sorry, that didn’t send. Please check your connection and try again.';}
-    btn.disabled=false;btn.textContent=label;
   });
   function renderTestimonials(){const container=$('#testimonial-quotes');if(!container)return;container.replaceChildren();const approved=(config.testimonials||[]).filter(t=>t.approved&&t.quote&&t.name);const section=$('#testimonials');section.hidden=!approved.length;if(section.hidden)return;const eyebrow=document.createElement('p'),heading=document.createElement('h2');eyebrow.className='eyebrow';eyebrow.textContent='FROM WORKBOOK BUYERS';heading.textContent='How it helped at work.';container.append(eyebrow,heading);approved.slice(0,3).forEach(t=>{const figure=document.createElement('figure'),quote=document.createElement('blockquote'),caption=document.createElement('figcaption');quote.textContent=t.quote;caption.textContent=t.name+(t.role?' · '+t.role:'');figure.append(quote,caption);container.append(figure);});$('#testimonials').hidden=!container.childElementCount;}
   // Purchase is intentionally never emitted from a button or a client-controlled return URL.
@@ -271,12 +268,13 @@
         <h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2>
         <p>${escape(p.description)}</p>
         ${planned?'<div class="tile-bottom"><span>Not yet available</span></div>':`
-          <button type="button" class="button primary" data-buy="${escape(p.id)}" disabled>Get this workbook, $${escape(String(p.price))}</button>
+          <a class="button primary" data-buy="${escape(p.id)}">Get this workbook, $${escape(String(p.price))}</a>
           <p class="tile-format">Two printable PDFs, a workbook plus a guide. About 60 minutes.</p>
           <div class="tile-bottom"><a href="${escape(p.path)}">Explore workbook ↗︎</a></div>`}
       </article>`;
     }).join('');
     configurePurchases(grid);
+    carryThreadsSource(grid);
   }
   $$('[data-filter]').forEach(b=>b.addEventListener('click',()=>{$$('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});renderCatalog(b.dataset.filter);}));
   const choices=$$('[data-hours]');
@@ -292,25 +290,20 @@
   function activateDecision(i,focus=false){decisions.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const d=decisionContent[i];['title','words','reason'].forEach(k=>$('#decision-'+k).textContent=d[k]);$('#decision-number').textContent='0'+(i+1);$('#decision-panel').setAttribute('aria-labelledby','decision-tab-'+i);if(focus)decisions[i].focus();}
   decisions.forEach((b,i)=>b.addEventListener('click',()=>activateDecision(i)));
   keyboardTabs(decisions,activateDecision);
-  function configurePurchases(root=document){
-    root.querySelectorAll('[data-buy]').forEach(button=>{
-      const product=button.dataset.buy==='bundle'?config.bundle:config.products.find(p=>p.id===button.dataset.buy);
-      const ready=!!(config.paymentsEnabled&&product?.checkoutEnabled&&product.checkoutUrl);
-      button.disabled=!ready;
-      if(!ready)button.title='Purchases are not open yet.';
-    });
+  function configurePurchase(link){
+    const product=link.dataset.buy==='bundle'?config.bundle:config.products.find(p=>p.id===link.dataset.buy);
+    const href=config.paymentsEnabled&&product?.checkoutEnabled?checkoutHref(product.checkoutUrl):'';
+    if(href){link.href=href;link.removeAttribute('aria-disabled');link.removeAttribute('title');}
+    else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.title='Purchases are not open yet.';}
   }
-  document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-buy]');
-    if(!button)return;
-    event.preventDefault();
-    const product=button.dataset.buy==='bundle'?config?.bundle:config?.products.find(p=>p.id===button.dataset.buy);
-    if(!config?.paymentsEnabled||!product?.checkoutEnabled)return;
-    const checkout=new URL(product.checkoutUrl);
-    if(checkout.origin!=='https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev')return;
-    window.location.assign(checkout.href);
-  });
-  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();setupContact();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
+  function configurePurchases(root=document){
+    root.querySelectorAll('[data-buy]').forEach(configurePurchase);
+  }
+  if(fromThreads){
+    $$('a[data-buy][href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
+    carryThreadsSource();
+  }
+  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
   if('IntersectionObserver'in window){if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-motion');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target);}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}const sticky=$('#mobile-purchase'),cta=$('.hero-actions');
     if(sticky&&cta){
       let pastHero=false,offerVisible=false,footerVisible=false;

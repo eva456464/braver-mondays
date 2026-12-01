@@ -286,3 +286,6 @@ body:has(dialog[open]) .sample-fab{display:none}
 #bundle .bundle-amount{font-size:clamp(64px,6vw,80px)}
 #bundle .bundle-saving{padding:6px 12px;font-size:13px}
 @media(max-width:760px){#bundle .bundle-amount{font-size:64px}}
+
+.catalog-purchase-links{display:grid;gap:14px;padding-inline-start:22px;margin:18px 0 26px}
+.button[aria-disabled="true"]{opacity:.55;cursor:default}
