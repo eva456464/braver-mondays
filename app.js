@@ -4,7 +4,7 @@
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
   const samples = JSON.parse($('#sample-data').textContent);
   const currentProduct = () => config?.products?.find(p=>p.id===document.body.dataset.productId);
-  let sampleIndex=0, config=null, pixelReady=false, pageTracked=false, selectedIntent='sample', selectedTopic=null, sampleChooser=false;
+  let sampleIndex=0, config=null, pixelReady=false, pageTracked=false, selectedTopic=null, sampleChooser=false;
   let consent=null;
   try {const c=JSON.parse(localStorage.getItem('bravermondays_consent_v1') || localStorage.getItem('firstlead_consent_v1'));if(c && ['granted','denied'].includes(c.value) && Date.now()-c.at<180*86400000)consent=c.value;} catch {}
   const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +114,7 @@
   $$('img').forEach(img=>{const loaded=()=>img.classList.add('image-ready');img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();});
 
   const previews=$$('[data-preview]');
-  function activatePreview(i,focus=false){sampleIndex=i;previews.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const s=samples[i];$('#preview-image').src=s.image;$('#preview-image').alt=s.alt;$('#preview-panel').setAttribute('aria-labelledby',`preview-tab-${i}`);if(focus)previews[i].focus();}
+  function activatePreview(i,focus=false){sampleIndex=i;previews.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const s=samples[i];const image=$('#preview-image');const mobile=$('source',image.parentElement);if(mobile)mobile.srcset=s.image.replace(/\.webp$/, '-small.webp');image.src=s.image;$('#preview-image').alt=s.alt;$('#preview-panel').setAttribute('aria-labelledby',`preview-tab-${i}`);if(focus)previews[i].focus();}
   previews.forEach((b,i)=>b.addEventListener('click',()=>activatePreview(i)));
   const parts=$$('[data-part]');
   const explanations=['Name what you want to work on together. Make the purpose clear before discussing the detail.','Describe an event you can verify. Leave guesses about motives out of the opening.','Explain the effect on the work so the other person can understand why it matters.','Ask a genuine question. Leave space for information that could change your understanding.'];
@@ -139,57 +139,50 @@
   moments.forEach((b,i)=>b.addEventListener('click',()=>activateMoment(i)));
   keyboardTabs(moments,activateMoment);
 
-  function signupSettings(intent,topic){return config?.emailForms?.[intent==='sample'?'samples':'waitlist']?.[topic];}
+  function signupSettings(topic){return config?.emailForms?.samples?.[topic];}
   function validSignupAction(value){try{const u=new URL(value);return u.protocol==='https:'&&['app.kit.com','app.convertkit.com'].includes(u.hostname)&&/^\/forms\/\d+\/subscriptions$/.test(u.pathname);}catch{return false;}}
   function configureSignup(){
-    const form=$('#demand-form'),settings=signupSettings(selectedIntent,selectedTopic),ready=!!(settings?.enabled&&validSignupAction(settings.action));
-    const sample=selectedIntent==='sample',p=config?.products.find(p=>p.id===selectedTopic);
+    const form=$('#demand-form'),settings=signupSettings(selectedTopic),ready=!!(settings?.enabled&&validSignupAction(settings.action));
+    const item=config?.products.find(p=>p.id===selectedTopic),summary=$('#sample-summary');
     // The floating button on pages without a single workbook asks the visitor to pick one first.
-    const choosing=sample&&sampleChooser,needsChoice=choosing&&!settings,open=ready||needsChoice;
-    $('#sample-field').hidden=!choosing;$('#sample-field').disabled=!choosing;
-    $('#email-eyebrow').textContent=sample?'FREE SAMPLES':'JOIN THE LAUNCH WAITLIST';
-    $('#email-title').textContent=sample?'Get 3 free samples by email.':(p?'Be first to get the full workbook.':'Be first to get the full workbooks.');
-    $('#email-workshop').innerHTML=sample?(choosing?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.'):`<span class="launch-pricing"><span class="launch-pricing-label">ALL 3 WORKBOOKS</span><span class="launch-pricing-main"><strong class="launch-pricing-amount">$35</strong><span class="launch-pricing-saving">Save $22</span></span><span class="launch-pricing-comparison">Bought separately: <s aria-label="57 dollars">$57</s> <span>($19 each)</span></span></span><span class="launch-pricing-note">One workbook: <strong>$19.</strong> Join free; no payment today.</span>`;
-    // Show what the visitor gets: the workbook cover and what's in it.
-    const item=p||(!sample&&selectedTopic==='bundle'?config?.bundle:null),summary=$('#sample-summary');
-    summary.hidden=!item||choosing;
-    if(item){$('#sample-summary-img').src=item.image;$('#sample-summary-title').textContent=item.title;$('span',summary).textContent=sample?'3 free samples from the workbook · PDF':p?`${p.workbookPages}-page workbook + ${p.guidePages}-page guide · about 60 minutes`:'All three workbooks and their guides';}
-    $('#waitlist-points').hidden=sample;
-    $('#interest-field').hidden=sample;$('#signup-interest').disabled=sample;
-    $('#signup-interest').value=selectedTopic;
-    $('#email-purpose').textContent=sample?'We’ll send your samples and a confirmation email. Sample requests do not add you to launch announcements.':'I’d like occasional Braver Mondays development updates and launch announcements about my selected workbook. Unsubscribe anytime.';
-    $('#signup-submit').textContent=sample?'Send my free samples ↗︎':'Join the free waitlist ↗︎';
-    $('#signup-step-3').textContent=sample?'Your samples open':'Hear first at launch';
-    $('#signup-trust').innerHTML=(sample?['Free','No card needed','Unsubscribe anytime']:['Free to join','Not an order','Unsubscribe anytime']).map(t=>`<li>${t}</li>`).join('');
+    const open=ready||(sampleChooser&&!settings);
+    $('#sample-field').hidden=!sampleChooser;$('#sample-field').disabled=!sampleChooser;
+    $('#email-workshop').textContent=sampleChooser?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.';
+    summary.hidden=!item||sampleChooser;
+    if(item&&!sampleChooser){$('#sample-summary-img').src=item.image;$('#sample-summary-title').textContent=item.title;}
     $('#signup-email').disabled=!open;$('#signup-name').disabled=!open;$('#signup-submit').disabled=!open;
     $('#signup-status').textContent=open?'':'Email signup is being connected. No address is collected yet.';
     if(ready)form.action=settings.action;else form.removeAttribute('action');
   }
-  function openSignup(intent,topic){selectedIntent=intent;sampleChooser=intent==='sample'&&topic==='choose';selectedTopic=sampleChooser?null:(topic||'all');hideSignupDone();$('#demand-form').reset();configureSignup();openDialog('#email-dialog');}
+  function openSignup(topic){
+    sampleChooser=topic==='choose';selectedTopic=sampleChooser?null:topic;
+    hideSignupDone();$('#demand-form').reset();configureSignup();openDialog('#email-dialog');
+  }
   // After Kit accepts the email we show our own "Check your inbox" panel instead of sending people to Kit's page.
   const mailApps={'gmail.com':'Gmail','googlemail.com':'Gmail','outlook.com':'Outlook','hotmail.com':'Outlook','live.com':'Outlook','msn.com':'Outlook','yahoo.com':'Yahoo Mail','icloud.com':'iCloud Mail','me.com':'iCloud Mail','mac.com':'iCloud Mail'};
   const mailUrls={'Gmail':'https://mail.google.com/mail/u/0/#inbox','Outlook':'https://outlook.live.com/mail/0/','Yahoo Mail':'https://mail.yahoo.com/','iCloud Mail':'https://www.icloud.com/mail'};
   function showSignupDone(email,name){
-    const d=$('#email-dialog'),sample=selectedIntent==='sample',app=mailApps[email.split('@').pop().toLowerCase()],link=$('#success-mail');
+    const d=$('#email-dialog'),app=mailApps[email.split('@').pop().toLowerCase()],link=$('#success-mail');
     d.classList.add('is-done');$('#signup-success').hidden=false;
     $('#success-title').textContent=name?`Check your inbox, ${name}`:'Check your inbox';
     $('#success-email').textContent=email;
-    $('#success-next').textContent=sample?'Tap the confirm button in that email and your free samples open straight away.':'Tap the confirm button in that email to join the waitlist. We’ll let you know when your workbook is ready.';
-    $('#success-step-3').textContent=sample?'Your samples open':'You’re on the list';
+    $('#success-next').textContent='Tap the confirm button in that email and your free samples open straight away.';
     link.hidden=!app;if(app){link.href=mailUrls[app];link.textContent=`Open ${app} ↗︎`;}
     d.scrollTop=0;$('#success-title').focus({preventScroll:true});
   }
   function hideSignupDone(){$('#email-dialog').classList.remove('is-done');$('#signup-success').hidden=true;}
   $('#success-retry').addEventListener('click',()=>{hideSignupDone();configureSignup();$('#signup-email').focus();});
   const kitError=j=>/email/i.test((j?.errors?.messages||[]).join(' '))?'Please check your email address and try again.':'Something went wrong. Please try again in a moment.';
-  document.addEventListener('click',e=>{const sample=e.target.closest('[data-email-sample]'),wait=e.target.closest('[data-waitlist]');if(sample){e.preventDefault();openSignup('sample',sample.dataset.emailSample);}else if(wait){e.preventDefault();openSignup('waitlist',wait.dataset.waitlist||document.body.dataset.productId);}});
-  $('#signup-interest').addEventListener('change',e=>{selectedTopic=e.target.value;configureSignup();});
+  document.addEventListener('click',e=>{
+    const sample=e.target.closest('[data-email-sample]');
+    if(sample){e.preventDefault();openSignup(sample.dataset.emailSample);}
+  });
   $$('#sample-field input').forEach(r=>r.addEventListener('change',()=>{selectedTopic=r.value;configureSignup();}));
   $('#demand-form').addEventListener('submit',async e=>{
-    const form=e.target,settings=signupSettings(selectedIntent,selectedTopic);
+    const form=e.target,settings=signupSettings(selectedTopic);
     if(!settings?.enabled||!validSignupAction(settings.action)||!form.reportValidity()){e.preventDefault();$('#signup-status').textContent='Signup is not available yet. Please try again later.';return;}
     form.action=settings.action;$('#sample-field').disabled=true;/* the workbook choice only routes to the right Kit form; it is not sent to Kit */
-    track('SignupFormSubmitted',{intent:selectedIntent,workshop:selectedTopic},true);
+    track('SignupFormSubmitted',{intent:'sample',workshop:selectedTopic},true);
     if(!window.fetch||!window.FormData)return; // very old browsers: post straight to Kit's own page
     e.preventDefault();
     const btn=$('#signup-submit'),label=btn.textContent,email=$('#signup-email').value.trim(),name=$('#signup-name').value.trim().split(/\s+/)[0]||'';
@@ -202,7 +195,7 @@
     }catch{outcome='kit';} // network problem or Kit changed: fall back to Kit's page so the request still goes through
     btn.disabled=false;btn.textContent=label;
     if(outcome==='kit'){form.submit();return;}
-    $('#sample-field').disabled=!(selectedIntent==='sample'&&sampleChooser);
+    $('#sample-field').disabled=!sampleChooser;
     if(outcome==='ok')showSignupDone(email,name);else $('#signup-status').textContent=kitError(outcome);
   });
   // Coming back from Kit's page with the Back button: make the form usable again.
