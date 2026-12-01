@@ -259,7 +259,27 @@
   if(angles[angle]&&$('#campaign-intro')){$('#campaign-intro').textContent=angles[angle];activateMoment({'missed-deadline':0,'former-peer':1,'workload':2}[angle]);}
   const artWorkload='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><rect x="35" y="23" width="170" height="108" rx="8" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M35 49h170M68 14v22M172 14v22" stroke="#176f65" stroke-width="3" stroke-linecap="round"/><path d="M56 72h34M104 72h34M152 72h30M56 95h34M104 95h34" stroke="#176f65" stroke-width="9" stroke-linecap="round"/><path d="m158 98 7 7 15-17" stroke="#b9523b" stroke-width="3" stroke-linecap="round"/></svg>';
   const artFeedback='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><path d="M22 25h130v65H73L51 109V90H22V25Z" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M172 55h46v67h-27l-20 17v-17h-53v-16" stroke="#b9523b" stroke-width="2" fill="none"/><path d="M45 47h84M45 64h61" stroke="#176f65" stroke-width="5" stroke-linecap="round"/></svg>';
-  function renderCatalog(filter='All'){if(!$('#catalog-grid')||!config)return;const products=config.products.filter(p=>filter==='All'||p.category===filter);$('#catalog-count').textContent=`${products.length} workbook${products.length===1?'':'s'}`;$('#catalog-grid').innerHTML=products.map(p=>{const planned=p.status==='planned';return `<article class="product-tile"><div class="product-art ${planned?escape(p.id):''}">${planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}" alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`}</div><p class="tile-status">${escape(p.category)} · ${planned?'Planned topic':'PDF workbook'}</p><h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2><p>${escape(p.description)}</p>${planned?'':`<p class="tile-format">${p.workbookPages}-page workbook + ${p.guidePages}-page guide<br>Examples, practice and reusable tools · About 60 minutes working independently</p>`}<div class="tile-bottom">${planned?'<span>Not yet available</span>':`<span>$19 · Workbook + guide</span><a href="${escape(p.path)}">Explore workbook ↗︎</a>`}</div></article>`;}).join('');}
+  function renderCatalog(filter='All'){
+    const grid=$('#catalog-grid');
+    if(!grid||!config)return;
+    const products=config.products.filter(p=>filter==='All'||p.category===filter);
+    $('#catalog-count').textContent=`${products.length} workbook${products.length===1?'':'s'}`;
+    grid.innerHTML=products.map(p=>{
+      const planned=p.status==='planned';
+      const art=planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}" alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`;
+      return `<article class="product-tile">
+        <div class="product-art ${planned?escape(p.id):''}">${art}</div>
+        <p class="tile-status">${escape(p.category)} · ${planned?'Planned topic':'PDF workbook'}</p>
+        <h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2>
+        <p>${escape(p.description)}</p>
+        ${planned?'<div class="tile-bottom"><span>Not yet available</span></div>':`
+          <button type="button" class="button primary" data-buy="${escape(p.id)}" disabled>Get this workbook, $${escape(String(p.price))}</button>
+          <p class="tile-format">Two printable PDFs, a workbook plus a guide. About 60 minutes.</p>
+          <div class="tile-bottom"><a href="${escape(p.path)}">Explore workbook ↗︎</a></div>`}
+      </article>`;
+    }).join('');
+    configurePurchases(grid);
+  }
   $$('[data-filter]').forEach(b=>b.addEventListener('click',()=>{$$('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});renderCatalog(b.dataset.filter);}));
   const choices=$$('[data-hours]');
   function updateCapacity(){const saved=choices.filter(x=>x.checked).reduce((n,x)=>n+Number(x.dataset.hours),0);const remaining=25-saved,gap=remaining-15;$('#capacity-demand').textContent=remaining+' h';$('#capacity-gap').textContent=gap?gap+' hours still need a decision':'The plan fits the 15 hours available';$('#capacity-result').classList.toggle('balanced',gap===0);$('#capacity-fill').style.width=(remaining/25*100)+'%';$('#capacity-note').textContent=gap?'Choose agreed changes below. Protect the 4.5-hour contingency already set aside.':'Scope, timing and ownership now fit. Confirm every agreement; if the peer cannot help, the 3-hour gap returns.';}
@@ -274,8 +294,8 @@
   function activateDecision(i,focus=false){decisions.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const d=decisionContent[i];['title','words','reason'].forEach(k=>$('#decision-'+k).textContent=d[k]);$('#decision-number').textContent='0'+(i+1);$('#decision-panel').setAttribute('aria-labelledby','decision-tab-'+i);if(focus)decisions[i].focus();}
   decisions.forEach((b,i)=>b.addEventListener('click',()=>activateDecision(i)));
   keyboardTabs(decisions,activateDecision);
-  function configurePurchases(){
-    document.querySelectorAll('[data-buy]').forEach(button=>{
+  function configurePurchases(root=document){
+    root.querySelectorAll('[data-buy]').forEach(button=>{
       const product=button.dataset.buy==='bundle'?config.bundle:config.products.find(p=>p.id===button.dataset.buy);
       const ready=!!(config.paymentsEnabled&&product?.checkoutEnabled&&product.checkoutUrl);
       button.disabled=!ready;
