@@ -29,12 +29,63 @@
   $('#sample-dialog').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){$('#sample-next').click();e.preventDefault();}if(e.key==='ArrowLeft'){$('#sample-prev').click();e.preventDefault();}});
   $$('[data-sample-download]').forEach(a=>a.addEventListener('click',()=>track('DownloadSample',{content_name:document.body.dataset.productId+' workbook sample'},true)));
 
-  // Keep samples in reach without competing with an on-screen signup action.
+  // Move the samples button just above controls that it would otherwise cover.
   const fab=$('.sample-fab');
-  if(fab&&'IntersectionObserver' in window){
-    const visible=new Set();
-    const observer=new IntersectionObserver(entries=>{entries.forEach(e=>e.isIntersecting?visible.add(e.target):visible.delete(e.target));fab.hidden=visible.size>0;},{threshold:0,rootMargin:'24px 0px 24px 0px'});
-    $$('[data-email-sample],[data-sample],[data-waitlist],[data-buy],footer').filter(b=>b!==fab&&!b.closest('dialog')).forEach(b=>observer.observe(b));
+  if(fab){
+    const label=$('span',fab), icon=$('svg',fab);
+    let frame=0, lift=0;
+    function positionSamples(){
+      frame=0;
+      const button=fab.getBoundingClientRect();
+      if(!button.height)return;
+      const gap=10, restingBottom=button.bottom+lift;
+      const viewport=window.visualViewport, top=viewport?.offsetTop??0;
+      const lowestBottom=Math.min(restingBottom,top+(viewport?.height??window.innerHeight)-gap);
+      const highestBottom=top+gap+button.height;
+      const obstacles=$$('button,a[href],summary,input,select,textarea,#cookie-banner,#mobile-purchase')
+        .filter(control=>{
+          if(control===fab)return false;
+          const closedDetails=control.closest('details:not([open])');
+          return !closedDetails||control===$('summary',closedDetails);
+        })
+        .map(control=>control.getBoundingClientRect())
+        .filter(rect=>rect.width&&rect.height&&rect.bottom>top&&rect.top<lowestBottom+gap&&rect.left-gap<button.right)
+        .sort((a,b)=>b.top-a.top);
+      function clearBottom(width){
+        let bottom=lowestBottom;
+        const left=button.right-width;
+        for(const rect of obstacles){
+          if(rect.right+gap>left&&rect.top-gap<bottom&&rect.bottom+gap>bottom-button.height)bottom=rect.top-gap;
+        }
+        return bottom;
+      }
+      const style=getComputedStyle(fab);
+      const horizontalSpace=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth','columnGap']
+        .reduce((total,property)=>total+parseFloat(style[property]),0);
+      const fullWidth=label.getBoundingClientRect().width+icon.getBoundingClientRect().width+horizontalSpace;
+      const fullBottom=clearBottom(fullWidth);
+      const compactBottom=clearBottom(button.height);
+      const compact=(fullBottom<highestBottom||lowestBottom-fullBottom>3*button.height)&&compactBottom>fullBottom+button.height;
+      const bottom=compact?compactBottom:fullBottom;
+      const nextLift=Math.max(0,Math.min(Math.ceil(restingBottom-bottom),Math.floor(restingBottom-highestBottom)));
+      fab.classList.toggle('is-compact',compact);
+      if(nextLift!==lift){
+        lift=nextLift;
+        fab.style.setProperty('--sample-fab-lift',`${lift}px`);
+      }
+    }
+    function scheduleSamples(){
+      if(!frame)frame=requestAnimationFrame(positionSamples);
+    }
+    fab.hidden=false;
+    window.addEventListener('scroll',scheduleSamples,{capture:true,passive:true});
+    window.addEventListener('resize',scheduleSamples);
+    window.visualViewport?.addEventListener('resize',scheduleSamples);
+    if('ResizeObserver' in window)new ResizeObserver(scheduleSamples).observe(document.body);
+    new MutationObserver(scheduleSamples).observe(document.body,{
+      subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open'],
+    });
+    scheduleSamples();
   }
   const compactMedia=matchMedia('(max-width:760px)');
   function compactSections(){ $$('.mobile-details').forEach(d=>d.open=!compactMedia.matches); }
