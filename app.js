@@ -48,64 +48,6 @@
   $('#sample-dialog').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){$('#sample-next').click();e.preventDefault();}if(e.key==='ArrowLeft'){$('#sample-prev').click();e.preventDefault();}});
   $$('[data-sample-download]').forEach(a=>a.addEventListener('click',()=>track('DownloadSample',{content_name:document.body.dataset.productId+' workbook sample'},true)));
 
-  // Move the samples button just above controls that it would otherwise cover.
-  const fab=$('.sample-fab');
-  if(fab){
-    const label=$('span',fab), icon=$('svg',fab);
-    let frame=0, lift=0;
-    function positionSamples(){
-      frame=0;
-      const button=fab.getBoundingClientRect();
-      if(!button.height)return;
-      const gap=10, restingBottom=button.bottom+lift;
-      const viewport=window.visualViewport, top=viewport?.offsetTop??0;
-      const lowestBottom=Math.min(restingBottom,top+(viewport?.height??window.innerHeight)-gap);
-      const highestBottom=top+gap+button.height;
-      const obstacles=$$('button,a[href],summary,input,select,textarea,#cookie-banner,#mobile-purchase')
-        .filter(control=>{
-          if(control===fab)return false;
-          const closedDetails=control.closest('details:not([open])');
-          return !closedDetails||control===$('summary',closedDetails);
-        })
-        .map(control=>control.getBoundingClientRect())
-        .filter(rect=>rect.width&&rect.height&&rect.bottom>top&&rect.top<lowestBottom+gap&&rect.left-gap<button.right)
-        .sort((a,b)=>b.top-a.top);
-      function clearBottom(width){
-        let bottom=lowestBottom;
-        const left=button.right-width;
-        for(const rect of obstacles){
-          if(rect.right+gap>left&&rect.top-gap<bottom&&rect.bottom+gap>bottom-button.height)bottom=rect.top-gap;
-        }
-        return bottom;
-      }
-      const style=getComputedStyle(fab);
-      const horizontalSpace=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth','columnGap']
-        .reduce((total,property)=>total+parseFloat(style[property]),0);
-      const fullWidth=label.getBoundingClientRect().width+icon.getBoundingClientRect().width+horizontalSpace;
-      const fullBottom=clearBottom(fullWidth);
-      const compactBottom=clearBottom(button.height);
-      const compact=(fullBottom<highestBottom||lowestBottom-fullBottom>3*button.height)&&compactBottom>fullBottom+button.height;
-      const bottom=compact?compactBottom:fullBottom;
-      const nextLift=Math.max(0,Math.min(Math.ceil(restingBottom-bottom),Math.floor(restingBottom-highestBottom)));
-      fab.classList.toggle('is-compact',compact);
-      if(nextLift!==lift){
-        lift=nextLift;
-        fab.style.setProperty('--sample-fab-lift',`${lift}px`);
-      }
-    }
-    function scheduleSamples(){
-      if(!frame)frame=requestAnimationFrame(positionSamples);
-    }
-    fab.hidden=false;
-    window.addEventListener('scroll',scheduleSamples,{capture:true,passive:true});
-    window.addEventListener('resize',scheduleSamples);
-    window.visualViewport?.addEventListener('resize',scheduleSamples);
-    if('ResizeObserver' in window)new ResizeObserver(scheduleSamples).observe(document.body);
-    new MutationObserver(scheduleSamples).observe(document.body,{
-      subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open'],
-    });
-    scheduleSamples();
-  }
   const compactMedia=matchMedia('(max-width:760px)');
   function compactSections(){ $$('.mobile-details').forEach(d=>d.open=!compactMedia.matches); }
   compactSections();compactMedia.addEventListener('change',compactSections);
@@ -277,13 +219,26 @@
     carryThreadsSource();
   }
   fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
-  if('IntersectionObserver'in window){if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-motion');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target);}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}const sticky=$('#mobile-purchase'),cta=$('.hero-actions');
-    if(sticky&&cta){
-      let pastHero=false,offerVisible=false,footerVisible=false;
-      const updateSticky=()=>{sticky.hidden=!pastHero||offerVisible||footerVisible;};
-      new IntersectionObserver(entries=>{const e=entries[0];pastHero=!e.isIntersecting&&e.boundingClientRect.top<0;updateSticky();},{threshold:0}).observe(cta);
-      const offerButton=$('#offer [data-buy]');
-      if(offerButton)new IntersectionObserver(entries=>{offerVisible=entries[0].isIntersecting;updateSticky();},{threshold:0}).observe(offerButton);
-      new IntersectionObserver(entries=>{footerVisible=entries[0].isIntersecting;updateSticky();},{threshold:0}).observe($('footer'));
-    }}
+  const purchaseBar=$('.purchase-bar');
+  const purchaseTrigger=$('[data-sticky-trigger]');
+  if(purchaseBar&&purchaseTrigger){
+    if('IntersectionObserver' in window){
+      // Keep the purchase action visible when the main button is outside the usable viewport.
+      new IntersectionObserver(([entry])=>{
+        purchaseBar.hidden=entry.intersectionRatio>=0.99;
+      },{rootMargin:'0px 0px -72px 0px',threshold:0.99}).observe(purchaseTrigger);
+    }else{
+      purchaseBar.hidden=false;
+    }
+  }
+  if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    document.documentElement.classList.add('js-motion');
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    }),{threshold:.08});
+    $$('.reveal').forEach(el=>observer.observe(el));
+  }
 })();
