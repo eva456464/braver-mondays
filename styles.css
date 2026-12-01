@@ -367,7 +367,7 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 }
 
 /* A single checkout action follows the reader once the main purchase button leaves view. */
-:root { --purchase-inset: 72px; }
+:root { --purchase-inset: 92px; }
 .purchase-actions {
   flex-direction: column;
   align-items: flex-start;
@@ -390,24 +390,43 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   z-index: 9;
   right: 24px;
   bottom: 20px;
+  width: max-content;
+  max-width: calc(100% - 48px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  background: var(--paper);
+  gap: 18px;
+  padding: 8px 8px 8px 14px;
+  background: #faf8f1;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 4px 18px #20373825;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #20373829, 0 2px 6px #20373812;
 }
-.purchase-bar > span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.purchase-bar-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 4px;
+  line-height: 1.2;
+}
+.purchase-bar-copy strong { color: var(--ink); font-size: 13px; }
+.purchase-bar-copy small { color: var(--muted); font-size: 12px; }
+.purchase-bar-copy .purchase-bar-saving {
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: var(--butter);
+  color: #344b3c;
+  font-weight: 700;
+}
 .purchase-bar .button {
   width: auto;
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   gap: 9px;
-  white-space: nowrap;
+  border-radius: 7px;
   font-size: 13px;
+  text-wrap: balance;
 }
 /* Draw the button arrow so mobile browsers never substitute an emoji. */
 .purchase-arrow {
@@ -435,17 +454,17 @@ body:has(dialog[open], #cookie-banner:not([hidden]), .mobile-menu[open]) .purcha
 
 @media (max-width: 760px) {
   :root {
-    /* In-app browsers can report zero even when an iPhone home indicator is visible. */
-    --purchase-clearance: max(28px, env(safe-area-inset-bottom, 0px));
-    --purchase-inset: calc(72px + var(--purchase-clearance));
+    /* Leave room for the home indicator even when the browser reports no inset. */
+    --purchase-clearance: max(28px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    --purchase-inset: calc(76px + var(--purchase-clearance));
   }
   .purchase-bar {
-    right: 0;
-    bottom: 0;
-    left: 0;
-    padding: 7px max(16px, env(safe-area-inset-right, 0px))
-      calc(7px + var(--purchase-clearance)) max(16px, env(safe-area-inset-left, 0px));
-    border-width: 1px 0 0;
-    border-radius: 0;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: var(--purchase-clearance);
+    left: max(12px, env(safe-area-inset-left, 0px));
+    width: auto;
+    max-width: 440px;
+    margin-inline: auto;
+    gap: 10px;
   }
 }
