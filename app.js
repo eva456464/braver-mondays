@@ -118,6 +118,9 @@
   keyboardTabs(moments,activateMoment);
 
   const sampleChoices=new Map($$('#sample-field input').map(input=>[input.value,input]));
+  const signupButton = $('#signup-submit');
+  const signupLabel = signupButton.textContent;
+  let pendingSignup = null;
   function signupSettings(topic){
     if(config)return config.emailForms?.samples?.[topic];
     const action=sampleChoices.get(topic)?.dataset.formAction;
@@ -129,18 +132,22 @@
     const choice=sampleChoices.get(selectedTopic)?.closest('label'),summary=$('#sample-summary');
     // The floating button on pages without a single workbook asks the visitor to pick one first.
     const open=ready||(sampleChooser&&!settings);
-    $('#sample-field').hidden=!sampleChooser;$('#sample-field').disabled=!sampleChooser;
+    $('#sample-field').hidden=!sampleChooser;$('#sample-field').disabled=!sampleChooser || !!pendingSignup;
     $('#email-workshop').textContent=sampleChooser?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.';
     summary.hidden=!choice||sampleChooser;
     if(choice&&!sampleChooser){
       $('#sample-summary-img').src=$('img',choice).src;
       $('#sample-summary-title').textContent=config?.products.find(p=>p.id===selectedTopic)?.title || choice.textContent.trim();
     }
-    $('#signup-email').disabled=!open;$('#signup-name').disabled=!open;$('#signup-submit').disabled=!open;
+    $('#signup-email').disabled=!open;$('#signup-name').disabled=!open;
+    $('#signup-email').readOnly = $('#signup-name').readOnly = !!pendingSignup;
+    signupButton.disabled = !open || !!pendingSignup;
+    signupButton.textContent = pendingSignup ? 'Sending…' : signupLabel;
     $('#signup-status').textContent=open?'':'Email signup is being connected. No address is collected yet.';
     if(ready)form.action=settings.action;else form.removeAttribute('action');
   }
   function openSignup(topic){
+    pendingSignup = null;
     sampleChooser=topic==='choose';selectedTopic=sampleChooser?null:topic;
     hideSignupDone();$('#demand-form').reset();configureSignup();openDialog('#email-dialog');
   }
@@ -165,23 +172,27 @@
   });
   $$('#sample-field input').forEach(r=>r.addEventListener('change',()=>{selectedTopic=r.value;configureSignup();}));
   $('#demand-form').addEventListener('submit',async e=>{
+    if (pendingSignup) { e.preventDefault(); return; }
     const form=e.target,settings=signupSettings(selectedTopic);
     if(!settings?.enabled||!validSignupAction(settings.action)||!form.reportValidity()){e.preventDefault();$('#signup-status').textContent='Signup is not available yet. Please try again later.';return;}
     form.action=settings.action;$('#sample-field').disabled=true;/* the workbook choice only routes to the right Kit form; it is not sent to Kit */
     track('SignupFormSubmitted',{intent:'sample',workshop:selectedTopic},true);
     if(!window.fetch||!window.FormData)return; // very old browsers: post straight to Kit's own page
     e.preventDefault();
-    const btn=$('#signup-submit'),label=btn.textContent,email=$('#signup-email').value.trim(),name=$('#signup-name').value.trim().split(/\s+/)[0]||'';
-    btn.disabled=true;btn.textContent='Sending…';$('#signup-status').textContent='';
+    const email=$('#signup-email').value.trim(),name=$('#signup-name').value.trim().split(/\s+/)[0]||'';
+    const request = new FormData(form);
+    pendingSignup = request;
+    configureSignup();
     let outcome;
     try{
-      const j=await (await fetch(settings.action,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}})).json();
+      const j=await (await fetch(settings.action,{method:'POST',body:request,headers:{Accept:'application/json'}})).json();
       // "quarantined" means Kit wants a quick "are you human" check, which only works on its own page.
       outcome=j.status==='success'?'ok':j.status==='quarantined'?'kit':j;
     }catch{outcome='kit';} // network problem or Kit changed: fall back to Kit's page so the request still goes through
-    btn.disabled=false;btn.textContent=label;
-    if(outcome==='kit'){form.submit();return;}
-    $('#sample-field').disabled=!sampleChooser;
+    if (pendingSignup !== request || !$('#email-dialog').open) return;
+    pendingSignup = null;
+    configureSignup();
+    if(outcome==='kit'){ $('#sample-field').disabled=true; form.submit(); return; }
     if(outcome==='ok')showSignupDone(email,name);else $('#signup-status').textContent=kitError(outcome);
   });
   // Coming back from Kit's page with the Back button: make the form usable again.
@@ -190,15 +201,27 @@
   // Preload the PDF and point the button at a file-type copy so tapping it saves the file instead.
   // People arrive here from the email button, so start the download straight away (once per visit);
   // the page stays as a fallback with the button, tips and waitlist.
-  function autoDownload(a){
-    const key='bm_autodl_'+location.pathname;let done=false;
-    try{done=sessionStorage.getItem(key)==='1';sessionStorage.setItem(key,'1');}catch{}
-    if(done)return;
-    a.click();$('#samples-auto').hidden=false;
-  }
-  $$('a.samples-download[download]').forEach(a=>{
-    if(!window.fetch||!window.URL?.createObjectURL)return;
-    fetch(a.getAttribute('href')).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{a.href=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));autoDownload(a);}).catch(()=>{});
+  $$('a.samples-download[download]').forEach(link => {
+    const key = 'bm_autodl_' + location.pathname;
+    let handled = false;
+    try { handled = sessionStorage.getItem(key) === '1'; } catch {}
+    function markHandled() {
+      handled = true;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    }
+    link.addEventListener('click', markHandled);
+    $('.samples-open')?.addEventListener('click', markHandled);
+    if (!window.fetch || !window.URL?.createObjectURL) return;
+    fetch(link.href).then(response => {
+      if (!response.ok) throw Error('Sample unavailable');
+      return response.blob();
+    }).then(pdf => {
+      link.href = URL.createObjectURL(new Blob([pdf], {type: 'application/octet-stream'}));
+      if (!handled) {
+        link.click();
+        $('#samples-auto').hidden = false;
+      }
+    }).catch(() => { /* The original PDF link can still be used directly. */ });
   });
   function renderTestimonials(){const container=$('#testimonial-quotes');if(!container)return;container.replaceChildren();const approved=(config.testimonials||[]).filter(t=>t.approved&&t.quote&&t.name);const section=$('#testimonials');section.hidden=!approved.length;if(section.hidden)return;const eyebrow=document.createElement('p'),heading=document.createElement('h2');eyebrow.className='eyebrow';eyebrow.textContent='FROM WORKBOOK BUYERS';heading.textContent='How it helped at work.';container.append(eyebrow,heading);approved.slice(0,3).forEach(t=>{const figure=document.createElement('figure'),quote=document.createElement('blockquote'),caption=document.createElement('figcaption');quote.textContent=t.quote;caption.textContent=t.name+(t.role?' · '+t.role:'');figure.append(quote,caption);container.append(figure);});$('#testimonials').hidden=!container.childElementCount;}
   // Purchase is intentionally never emitted from a button or a client-controlled return URL.
