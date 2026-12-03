@@ -366,7 +366,7 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   .threads-main { grid-template-columns: 1fr; padding: 35px 6% 44px; }
 }
 
-/* A single checkout action follows the reader once the main purchase button leaves view. */
+/* The bundle offer stays within reach throughout the storefront. */
 :root { --purchase-inset: 92px; }
 .purchase-actions {
   flex-direction: column;
@@ -395,39 +395,42 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 22px;
   padding: 8px 8px 8px 14px;
-  background: #faf8f1;
-  border: 1px solid var(--line);
+  background: #173f38;
+  color: var(--paper);
+  border: 1px solid #365b51;
   border-radius: 12px;
-  box-shadow: 0 8px 24px #20373829, 0 2px 6px #20373812;
+  box-shadow: 0 4px 16px #173f3829;
 }
 .purchase-bar-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   min-width: 0;
-  gap: 4px;
-  line-height: 1.2;
+  line-height: 1.25;
 }
-.purchase-bar-copy strong { color: var(--ink); font-size: 13px; }
-.purchase-bar-copy small { color: var(--muted); font-size: 12px; }
-.purchase-bar-copy .purchase-bar-saving {
-  padding: 3px 8px;
-  border-radius: 12px;
-  background: var(--butter);
-  color: #344b3c;
-  font-weight: 700;
+.purchase-bar-copy strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 19px/1.1 var(--serif);
+  letter-spacing: -.035em;
 }
+.purchase-bar-copy img { width: 26px; height: 26px; flex: none; }
+.purchase-bar-copy small { display: block; font-size: 12px; }
+.purchase-bar-saving { color: #f1d899; white-space: nowrap; }
 .purchase-bar .button {
+  flex: none;
   width: auto;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   gap: 9px;
+  background: #e7c477;
+  color: #173f38;
+  border: 1px solid transparent;
   border-radius: 7px;
-  font-size: 13px;
-  text-wrap: balance;
+  font-size: 14px;
 }
+.purchase-bar .button:hover { background: #f1d899; }
+.purchase-bar .button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 /* Draw the button arrow so mobile browsers never substitute an emoji. */
 .purchase-arrow {
   position: relative;
@@ -468,6 +471,13 @@ body:has(dialog[open]) .purchase-bar,
     margin-inline: auto;
     gap: 10px;
   }
+}
+
+@media (max-width: 375px) {
+  :root { --purchase-inset: calc(92px + var(--purchase-clearance)); }
+  .purchase-bar { gap: 8px; padding-left: 10px; }
+  .purchase-bar-copy strong { font-size: 17px; }
+  .purchase-bar .button { padding-inline: 10px; }
 }
 
 button:enabled:active, a.button:active, summary:active {
