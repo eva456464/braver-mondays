@@ -40,7 +40,8 @@
       ],
       "standardPrice": 29,
       "checkoutEnabled": true,
-      "sampleEnabled": false
+      "sampleEnabled": false,
+      "thumbnail": "/assets/workweek-01-small.webp"
     },
     {
       "id": "delegation",
@@ -77,7 +78,8 @@
       ],
       "standardPrice": 29,
       "checkoutEnabled": true,
-      "sampleEnabled": false
+      "sampleEnabled": false,
+      "thumbnail": "/assets/delegation-01-small.webp"
     },
     {
       "id": "difficult-conversations",
@@ -114,7 +116,8 @@
       ],
       "standardPrice": 29,
       "checkoutEnabled": true,
-      "sampleEnabled": false
+      "sampleEnabled": false,
+      "thumbnail": "/assets/workbook-01-small.webp"
     }
   ],
   "tagline": "Lead with clarity. Work with care.",

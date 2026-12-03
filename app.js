@@ -20,7 +20,7 @@
   function carryThreadsSource(root=document){
     if(!fromThreads)return;
     root.querySelectorAll('a[href]').forEach(link=>{
-      const url=new URL(link.href);
+      const url=new URL(link.getAttribute('href'), location.href);
       if(url.origin!==location.origin || !url.pathname.endsWith('/') || link.getAttribute('href').startsWith('#'))return;
       if(url.searchParams.has('utm_source'))return;
       url.searchParams.set('utm_source','threads');
@@ -48,10 +48,15 @@
     sampleIndex=selected ? Number(selected.dataset.preview) : 0;
     showSample();openDialog('#sample-dialog');}));
   let previewSamples=samples;
-  $$('[data-large-preview]').forEach(b=>b.addEventListener('click',()=>{
-    const p=config?.products.find(p=>p.id===b.dataset.largePreview);if(!p)return;
-    previewSamples=p.samples;sampleIndex=previewSamples.findIndex(item=>item.image===$('img',b).getAttribute('src'));if(sampleIndex<0)sampleIndex=0;
-    const cta=$('[data-email-sample]',$('#sample-dialog'));cta.dataset.emailSample=p.id;showSample();openDialog('#sample-dialog');
+  $$('[data-large-preview]').forEach(link=>link.addEventListener('click',event=>{
+    if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+    event.preventDefault();
+    const topic=link.dataset.largePreview;
+    previewSamples=config?.products.find(p=>p.id===topic)?.samples || JSON.parse(link.dataset.samples);
+    sampleIndex=Math.max(0,previewSamples.findIndex(sample=>sample.image===link.getAttribute('href')));
+    $('[data-email-sample]',$('#sample-dialog')).dataset.emailSample=topic;
+    showSample();
+    openDialog('#sample-dialog');
   }));
   $('#sample-prev').addEventListener('click',()=>{sampleIndex=(sampleIndex+previewSamples.length-1)%previewSamples.length;showSample();});
   $('#sample-next').addEventListener('click',()=>{sampleIndex=(sampleIndex+1)%previewSamples.length;showSample();});
@@ -63,7 +68,7 @@
   compactSections();compactMedia.addEventListener('change',compactSections);
   const revealHash=()=>{if(!location.hash)return;const target=document.getElementById(location.hash.slice(1));const d=target?.closest('.mobile-details');if(d)d.open=true;};
   revealHash();window.addEventListener('hashchange',revealHash);
-  $$('img').forEach(img=>{const loaded=()=>img.classList.add('image-ready');img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();});
+  $$('img:not(.product-art img)').forEach(img=>{const loaded=()=>img.classList.add('image-ready');img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();});
 
   const previews=$$('[data-preview]');
   function activatePreview(i,focus=false){previews.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const s=samples[i];const image=$('#preview-image');const mobile=$('source',image.parentElement);if(mobile)mobile.srcset=s.image.replace(/\.webp$/, '-small.webp');image.src=s.image;$('#preview-image').alt=s.alt;$('#preview-panel').setAttribute('aria-labelledby',`preview-tab-${i}`);if(focus)previews[i].focus();}
@@ -91,17 +96,25 @@
   moments.forEach((b,i)=>b.addEventListener('click',()=>activateMoment(i)));
   keyboardTabs(moments,activateMoment);
 
-  function signupSettings(topic){return config?.emailForms?.samples?.[topic];}
+  const sampleChoices=new Map($$('#sample-field input').map(input=>[input.value,input]));
+  function signupSettings(topic){
+    if(config)return config.emailForms?.samples?.[topic];
+    const action=sampleChoices.get(topic)?.dataset.formAction;
+    if(action)return {enabled:true,action};
+  }
   function validSignupAction(value){try{const u=new URL(value);return u.protocol==='https:'&&['app.kit.com','app.convertkit.com'].includes(u.hostname)&&/^\/forms\/\d+\/subscriptions$/.test(u.pathname);}catch{return false;}}
   function configureSignup(){
     const form=$('#demand-form'),settings=signupSettings(selectedTopic),ready=!!(settings?.enabled&&validSignupAction(settings.action));
-    const item=config?.products.find(p=>p.id===selectedTopic),summary=$('#sample-summary');
+    const choice=sampleChoices.get(selectedTopic)?.closest('label'),summary=$('#sample-summary');
     // The floating button on pages without a single workbook asks the visitor to pick one first.
     const open=ready||(sampleChooser&&!settings);
     $('#sample-field').hidden=!sampleChooser;$('#sample-field').disabled=!sampleChooser;
     $('#email-workshop').textContent=sampleChooser?'Pick a workbook and try real exercises before you buy.':'Try real exercises from the workbook before you buy.';
-    summary.hidden=!item||sampleChooser;
-    if(item&&!sampleChooser){$('#sample-summary-img').src=item.image;$('#sample-summary-title').textContent=item.title;}
+    summary.hidden=!choice||sampleChooser;
+    if(choice&&!sampleChooser){
+      $('#sample-summary-img').src=$('img',choice).src;
+      $('#sample-summary-title').textContent=config?.products.find(p=>p.id===selectedTopic)?.title || choice.textContent.trim();
+    }
     $('#signup-email').disabled=!open;$('#signup-name').disabled=!open;$('#signup-submit').disabled=!open;
     $('#signup-status').textContent=open?'':'Email signup is being connected. No address is collected yet.';
     if(ready)form.action=settings.action;else form.removeAttribute('action');
@@ -179,29 +192,43 @@
   if(angles[angle]&&$('#campaign-intro')){$('#campaign-intro').textContent=angles[angle];activateMoment({'missed-deadline':0,'former-peer':1,'workload':2}[angle]);}
   const artWorkload='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><rect x="35" y="23" width="170" height="108" rx="8" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M35 49h170M68 14v22M172 14v22" stroke="#176f65" stroke-width="3" stroke-linecap="round"/><path d="M56 72h34M104 72h34M152 72h30M56 95h34M104 95h34" stroke="#176f65" stroke-width="9" stroke-linecap="round"/><path d="m158 98 7 7 15-17" stroke="#b9523b" stroke-width="3" stroke-linecap="round"/></svg>';
   const artFeedback='<svg viewBox="0 0 240 150" fill="none" aria-hidden="true"><path d="M22 25h130v65H73L51 109V90H22V25Z" fill="#f7f4ec" stroke="#176f65" stroke-width="2"/><path d="M172 55h46v67h-27l-20 17v-17h-53v-16" stroke="#b9523b" stroke-width="2" fill="none"/><path d="M45 47h84M45 64h61" stroke="#176f65" stroke-width="5" stroke-linecap="round"/></svg>';
-  function renderCatalog(filter='All'){
+  function renderCatalog(filter=$('[data-filter].active')?.dataset.filter || 'All'){
     const grid=$('#catalog-grid');
-    if(!grid||!config)return;
+    if(!grid)return;
+    if(!config){
+      let count=0;
+      for(const card of grid.children){
+        card.hidden=filter!=='All' && card.dataset.category!==filter;
+        if(!card.hidden)count++;
+      }
+      $('#catalog-count').textContent=count===1?'1 workbook':count+' workbooks';
+      return;
+    }
     const products=config.products.filter(p=>filter==='All'||p.category===filter);
     $('#catalog-count').textContent=`${products.length} workbook${products.length===1?'':'s'}`;
-    grid.innerHTML=products.map(p=>{
+    const template=document.createElement('template');
+    template.innerHTML=products.map(p=>{
       const planned=p.status==='planned';
-      const art=planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}" alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`;
-      return `<article class="product-tile">
+      const art=planned?(p.id==='workweek'?artWorkload:artFeedback):`<a href="${escape(p.path)}" aria-label="Explore ${escape(p.title)}"><img src="${escape(p.image)}"${p.thumbnail ? ` srcset="${escape(p.thumbnail)} 640w, ${escape(p.image)} 1200w" sizes="(max-width: 760px) min(76vw, 320px), 360px"` : ''} alt="${escape(p.title)} workbook cover" width="1200" height="849" loading="lazy"></a>`;
+      return `<article class="product-tile" data-category="${escape(p.category)}">
         <div class="product-art ${planned?escape(p.id):''}">${art}</div>
         <p class="tile-status">${escape(p.category)} · ${planned?'Planned topic':'PDF workbook'}</p>
         <h2>${planned?escape(p.title):`<a href="${escape(p.path)}">${escape(p.title)}</a>`}</h2>
         <p>${escape(p.description)}</p>
-        ${planned?'<div class="tile-bottom"><span>Not yet available</span></div>':`
-          <a class="button primary" data-buy="${escape(p.id)}">Get this workbook, $${escape(String(p.price))}</a>
+        ${planned?'<div class="tile-bottom"><span>Not yet available</span></div>':`<a class="button primary" data-buy="${escape(p.id)}">Get this workbook, $${escape(String(p.price))}</a>
           <p class="tile-format">Two printable PDFs, a workbook plus a guide. About 60 minutes.</p>
           <div class="tile-bottom"><a href="${escape(p.path)}">Explore workbook ↗︎</a></div>`}
       </article>`;
     }).join('');
-    $('.filter-group').hidden=false;
-    configurePurchases(grid);
-    carryThreadsSource(grid);
+    configurePurchases(template.content);
+    carryThreadsSource(template.content);
+    const cards=Array.from(template.content.children);
+    if(cards.length!==grid.children.length || cards.some((card,i)=>!card.isEqualNode(grid.children[i]))){
+      grid.replaceChildren(template.content);
+    }
   }
+  const filters=$('.filter-group');
+  if(filters)filters.hidden=false;
   $$('[data-filter]').forEach(b=>b.addEventListener('click',()=>{$$('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});renderCatalog(b.dataset.filter);}));
   const choices=$$('[data-hours]');
   function updateCapacity(){const saved=choices.filter(x=>x.checked).reduce((n,x)=>n+Number(x.dataset.hours),0);const remaining=25-saved,gap=remaining-15;$('#capacity-demand').textContent=remaining+' h';$('#capacity-gap').textContent=gap?gap+' hours still need a decision':'The plan fits the 15 hours available';$('#capacity-result').classList.toggle('balanced',gap===0);$('#capacity-fill').style.width=(remaining/25*100)+'%';$('#capacity-note').textContent=gap?'Choose agreed changes below. Protect the 4.5-hour contingency already set aside.':'Scope, timing and ownership now fit. Confirm every agreement; if the peer cannot help, the 3-hour gap returns.';}
