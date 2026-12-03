@@ -2,13 +2,12 @@
 (() => {
   const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-  const samples = JSON.parse($('#sample-data').textContent);
   const currentProduct = () => config?.products?.find(p=>p.id===document.body.dataset.productId);
   let sampleIndex=0, config=null, pixelReady=false, pageTracked=false, selectedTopic=null, sampleChooser=false;
   let consent=null;
   try {const c=JSON.parse(localStorage.getItem('bravermondays_consent_v1') || localStorage.getItem('firstlead_consent_v1'));if(c && ['granted','denied'].includes(c.value) && Date.now()-c.at<180*86400000)consent=c.value;} catch {}
   const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fromThreads = new URLSearchParams(location.search).get('utm_source')?.toLowerCase()==='threads';
+  const fromThreads = location.pathname==='/threads/' || new URLSearchParams(location.search).get('utm_source')?.toLowerCase()==='threads';
   const checkoutOrigins = new Set(['https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev', 'https://checkout.bravermondays.com']);
   function checkoutHref(value){
     try{
@@ -22,11 +21,19 @@
     if(!fromThreads)return;
     root.querySelectorAll('a[href]').forEach(link=>{
       const url=new URL(link.href);
-      if(url.origin!==location.origin||!(url.pathname==='/'||url.pathname.startsWith('/workbooks/')))return;
+      if(url.origin!==location.origin || !url.pathname.endsWith('/') || link.getAttribute('href').startsWith('#'))return;
+      if(url.searchParams.has('utm_source'))return;
       url.searchParams.set('utm_source','threads');
       link.href=url.href;
     });
   }
+  if(fromThreads){
+    $$('a[data-buy][href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
+    carryThreadsSource();
+  }
+  const sampleData=$('#sample-data');
+  if(!sampleData)return;
+  const samples=JSON.parse(sampleData.textContent);
   let dialogReturnFocus=null;
   // Start focus on the dialog heading rather than the close button, so no focus ring flashes on "×" when a dialog opens.
   function openDialog(id){if(!document.activeElement.closest('dialog'))dialogReturnFocus=document.activeElement;$$('dialog[open]').forEach(d=>d.close());const d=$(id);if(d&&!d.open){d.showModal();const h=$('h2',d);if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}}
@@ -36,7 +43,10 @@
   $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close();}}));
   function showSample(){const s=previewSamples[sampleIndex];$('#sample-image').src=s.image;$('#sample-image').alt=s.alt;$('#sample-caption').textContent=s.title;}
-  $$('[data-sample]').forEach(b=>b.addEventListener('click',()=>{previewSamples=samples;showSample();openDialog('#sample-dialog');}));
+  $$('[data-sample]').forEach(b=>b.addEventListener('click',()=>{previewSamples=samples;
+    const selected=$('[data-preview][aria-selected="true"]');
+    sampleIndex=selected ? Number(selected.dataset.preview) : 0;
+    showSample();openDialog('#sample-dialog');}));
   let previewSamples=samples;
   $$('[data-large-preview]').forEach(b=>b.addEventListener('click',()=>{
     const p=config?.products.find(p=>p.id===b.dataset.largePreview);if(!p)return;
@@ -56,7 +66,7 @@
   $$('img').forEach(img=>{const loaded=()=>img.classList.add('image-ready');img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();});
 
   const previews=$$('[data-preview]');
-  function activatePreview(i,focus=false){sampleIndex=i;previews.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const s=samples[i];const image=$('#preview-image');const mobile=$('source',image.parentElement);if(mobile)mobile.srcset=s.image.replace(/\.webp$/, '-small.webp');image.src=s.image;$('#preview-image').alt=s.alt;$('#preview-panel').setAttribute('aria-labelledby',`preview-tab-${i}`);if(focus)previews[i].focus();}
+  function activatePreview(i,focus=false){previews.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});const s=samples[i];const image=$('#preview-image');const mobile=$('source',image.parentElement);if(mobile)mobile.srcset=s.image.replace(/\.webp$/, '-small.webp');image.src=s.image;$('#preview-image').alt=s.alt;$('#preview-panel').setAttribute('aria-labelledby',`preview-tab-${i}`);if(focus)previews[i].focus();}
   previews.forEach((b,i)=>b.addEventListener('click',()=>activatePreview(i)));
   const parts=$$('[data-part]');
   const explanations=['Name what you want to work on together. Make the purpose clear before discussing the detail.','Describe an event you can verify. Leave guesses about motives out of the opening.','Explain the effect on the work so the other person can understand why it matters.','Ask a genuine question. Leave space for information that could change your understanding.'];
@@ -188,6 +198,7 @@
           <div class="tile-bottom"><a href="${escape(p.path)}">Explore workbook ↗︎</a></div>`}
       </article>`;
     }).join('');
+    $('.filter-group').hidden=false;
     configurePurchases(grid);
     carryThreadsSource(grid);
   }
@@ -214,11 +225,7 @@
   function configurePurchases(root=document){
     root.querySelectorAll('[data-buy]').forEach(configurePurchase);
   }
-  if(fromThreads){
-    $$('a[data-buy][href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
-    carryThreadsSource();
-  }
-  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{if($('#catalog-grid'))$('#catalog-grid').innerHTML='<p>Workbook details could not load. <a href="/workbooks/difficult-conversations/">Explore the first workbook</a>.</p>';});
+  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{ /* The published purchase links work independently of the settings request. */ });
   const purchaseBar=$('.purchase-bar');
   const purchaseTrigger=$('[data-sticky-trigger]');
   if(purchaseBar&&purchaseTrigger){
