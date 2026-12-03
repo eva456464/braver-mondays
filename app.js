@@ -31,6 +31,27 @@
     $$('a[data-buy][href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
     carryThreadsSource();
   }
+  let openingLink;
+  let openingTimer;
+  function clearOpeningLink(){
+    clearTimeout(openingTimer);
+    openingLink?.removeAttribute('data-opening-checkout');
+    openingLink?.removeAttribute('aria-busy');
+    openingLink=null;
+  }
+  document.addEventListener('click',event=>{
+    if(event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+    const link=event.target.closest('a.button[href]');
+    if(!link || link.hasAttribute('download') || (link.target && link.target!=='_self') || !checkoutHref(link.href))return;
+    clearOpeningLink();
+    openingLink=link;
+    link.setAttribute('aria-busy','true');
+    link.setAttribute('data-opening-checkout','');
+    // Native navigation stays available, including Back and a retry if navigation is interrupted.
+    openingTimer=setTimeout(clearOpeningLink,8000);
+  });
+  window.addEventListener('pageshow',clearOpeningLink);
+
   const sampleData=$('#sample-data');
   if(!sampleData)return;
   const samples=JSON.parse(sampleData.textContent);
