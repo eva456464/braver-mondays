@@ -447,9 +447,10 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   background: currentColor;
   transform: rotate(-45deg);
 }
-html:has(.purchase-bar:not([hidden])) { scroll-padding-bottom: var(--purchase-inset); }
+html:has(.purchase-bar) { scroll-padding-bottom: var(--purchase-inset); }
 body:has(.purchase-bar) > footer { padding-bottom: var(--purchase-inset); }
-body:has(dialog[open], #cookie-banner:not([hidden]), .mobile-menu[open]) .purchase-bar,
+body:has(.purchase-bar) .cookie-banner { bottom: var(--purchase-inset); }
+body:has(dialog[open]) .purchase-bar,
 .purchase-bar:not(:has(a[href])) { display: none; }
 
 @media (max-width: 760px) {

@@ -297,18 +297,6 @@
     root.querySelectorAll('[data-buy]').forEach(configurePurchase);
   }
   fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{ /* The published purchase links work independently of the settings request. */ });
-  const purchaseBar=$('.purchase-bar');
-  const purchaseTrigger=$('[data-sticky-trigger]');
-  if(purchaseBar&&purchaseTrigger){
-    if('IntersectionObserver' in window){
-      // Keep the purchase action visible when the main button is outside the usable viewport.
-      new IntersectionObserver(([entry])=>{
-        purchaseBar.hidden=entry.intersectionRatio>=0.99;
-      },{rootMargin:'0px 0px -72px 0px',threshold:0.99}).observe(purchaseTrigger);
-    }else{
-      purchaseBar.hidden=false;
-    }
-  }
   if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     document.documentElement.classList.add('js-motion');
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
