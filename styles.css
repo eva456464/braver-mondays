@@ -199,41 +199,6 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 @media(max-width:760px){.home-method .method-steps{grid-template-columns:1fr;gap:14px}.home-method .method-steps li{padding:20px;display:grid;grid-template-columns:56px 1fr;column-gap:16px;align-items:center}.home-method .method-icon{margin:0;grid-row:span 2}.inside-gallery{grid-template-columns:1fr;gap:28px}.inside-gallery figure a{rotate:none}.choice-actions .button{width:100%}.inside-cta .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.inside-gallery a{transition:none}.inside-gallery a:hover{translate:none}}
 
-/* The collection covers sit behind the workweek cover. */
-.hero-covers .cover-stack {
-  position: relative;
-  aspect-ratio: 1.5;
-  margin: 2% 5% 4%;
-  isolation: isolate;
-}
-.hero-covers .cover-stack::before {
-  content: '';
-  position: absolute;
-  inset: 10% 6% -2%;
-  background: var(--mint);
-  border-radius: 50%;
-  z-index: -1;
-}
-.hero-covers .cover {
-  position: absolute;
-  width: 76%;
-  border: 1px solid #e5e1d7;
-  border-radius: 3px;
-  background: #fff;
-  box-shadow: 0 14px 34px #2037382e, 0 2px 6px #2037381f;
-}
-.hero-covers .cover img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: none;
-  border-radius: 2px;
-  mix-blend-mode: normal;
-}
-.hero-covers .slot-front { left: 12%; top: 20%; rotate: -1.5deg; z-index: 3; }
-.hero-covers .slot-left { left: 0; top: 4%; rotate: -8deg; z-index: 1; }
-.hero-covers .slot-right { left: 24%; top: 0; rotate: 7deg; z-index: 2; }
-
 /* Focused usability improvements, preserving the existing palette and layout. */
 .eyebrow,.home-hero-copy .eyebrow,.hero-copy .eyebrow{font-size:11px;letter-spacing:1.1px}
 .small,.home-need-routes small,.home-compare,.tile-status,.tile-format,.catalog-note,.sample-foot p,.signup-legal,.success-help{font-size:13px!important;color:var(--muted);line-height:1.6}
@@ -313,7 +278,6 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.home-hero .hero-covers { margin-bottom: 16px; }
 
 .threads-main {
   max-width: 1260px;
@@ -362,7 +326,6 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 }
 .threads-footer a { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 760px) {
-  .home-hero .hero-covers { margin: 25px auto 10px; }
   .threads-main { grid-template-columns: 1fr; padding: 35px 6% 44px; }
 }
 
@@ -550,4 +513,79 @@ button:enabled:active, a.button:active, summary:active {
   .workbook-description p:last-child { margin-top: .45rem; font-size: .94rem; }
   .workbook-art { grid-area: art; width: 100%; aspect-ratio: 1; }
   .workbook-actions { grid-area: actions; margin: 0; padding: 0; border: 0; }
+}
+
+/* The homepage pairs the workbook offer with an actual, openable worksheet. */
+.home-hero { border-bottom: 1px solid var(--line); }
+.home-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  grid-template-areas: "headline preview" "offer preview";
+  gap: 0 clamp(24px, 4vw, 64px);
+  padding-block: clamp(28px, 4vw, 64px);
+}
+.home-hero-copy { grid-area: headline; align-self: end; }
+.home-hero-offer { grid-area: offer; align-self: start; }
+.home-hero-copy .eyebrow { margin-bottom: 17px; }
+.home-hero h1 { font-size: clamp(44px, 4.3vw, 68px); line-height: 1.03; }
+.home-hero .home-intro { max-width: 43ch; }
+.hero-time { white-space: nowrap; }
+.desk-preview {
+  grid-area: preview;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+.desk-preview:focus-visible { outline: 3px solid var(--teal); outline-offset: 5px; }
+.desk-scene {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #c9c8a6;
+  isolation: isolate;
+}
+.desk-backdrop { display: block; width: 100%; height: 100%; object-fit: cover; }
+.desk-worksheet {
+  position: absolute;
+  left: 8%;
+  top: 20%;
+  width: 72%;
+  transform: rotate(-6deg);
+  background: var(--paper);
+  box-shadow: 1px 2px 2px #3c302e33, 3px 7px 9px #3c302e40;
+}
+.desk-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 11px 0 3px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.desk-caption > span { font: italic 16px/1.4 var(--serif); }
+.desk-caption strong { color: var(--teal); }
+.desk-preview:hover .desk-caption strong, .desk-preview:focus-visible .desk-caption strong { text-decoration: underline; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .desk-worksheet { transition: transform .2s ease; }
+  .desk-preview:hover .desk-worksheet { transform: translateY(-2px) rotate(-4deg); }
+}
+@media (max-width: 760px) {
+  .home-hero-inner {
+    grid-template-columns: 1fr;
+    grid-template-areas: "headline" "preview" "offer";
+    gap: 0;
+    padding: 25px 6% 26px;
+  }
+  .home-hero-copy .eyebrow { margin: 0 0 10px; }
+  .home-hero h1 { font-size: clamp(38px, 8.5vw, 54px); margin: 0 0 17px; }
+  .home-hero .home-intro { margin: 19px 0 8px; }
+  .home-hero .collection-offer { margin: 4px 0 12px; }
+  .home-hero .collection-actions { align-items: flex-start; }
+  .desk-scene { aspect-ratio: 1.55; }
+  .desk-worksheet { top: 14%; }
+  .desk-caption { gap: 3px 8px; }
+  .desk-caption > span { font-size: 15px; }
 }
