@@ -304,6 +304,9 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   border-radius: 8px;
 }
 .threads-preview a { display: block; }
+.threads-page #sheet-viewport { max-height: 54vh; max-height: 54dvh; overflow: auto; overscroll-behavior: contain; }
+.threads-page #sheet-viewport.enlarged img { width: 1200px; max-width: none; }
+.threads-page .sample-foot { flex-direction: row; align-items: center; justify-content: space-between; }
 .threads-preview img {
   display: block;
   width: 100%;

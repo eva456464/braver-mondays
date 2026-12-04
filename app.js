@@ -53,42 +53,68 @@
   window.addEventListener('pageshow',clearOpeningLink);
 
   const sampleData=$('#sample-data');
-  if(!sampleData)return;
-  const samples=JSON.parse(sampleData.textContent);
+  const sampleDialog=$('#sample-dialog');
+  if(!sampleDialog)return;
+  const samples=sampleData ? JSON.parse(sampleData.textContent) : [];
   let dialogReturnFocus=null;
   // Start focus on the dialog heading rather than the close button, so no focus ring flashes on "×" when a dialog opens.
-  function openDialog(id){if(!document.activeElement.closest('dialog'))dialogReturnFocus=document.activeElement;$$('dialog[open]').forEach(d=>d.close());const d=$(id);if(d&&!d.open){d.showModal();const h=$('h2',d);if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}}
+  function openDialog(id,trigger=document.activeElement){if(!trigger.closest('dialog'))dialogReturnFocus=trigger;$$('dialog[open]').forEach(d=>d.close());const d=$(id);if(d&&!d.open){d.showModal();const h=$('h2',d);if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}}
   $$('dialog').forEach(d=>d.addEventListener('close',()=>{if(!$('dialog[open]')&&dialogReturnFocus?.isConnected&&dialogReturnFocus.getClientRects().length)dialogReturnFocus.focus();}));
   $$('.mobile-menu a').forEach(a=>a.addEventListener('click',()=>{a.closest('details').open=false;}));
   $$('.mobile-menu').forEach(menu=>menu.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.open=false;$('summary',menu).focus();}}));
-  $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+  $$('[data-close]').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.returnTo)dialogReturnFocus=document.getElementById(b.dataset.returnTo);
+    b.closest('dialog').close();
+  }));
   $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close();}}));
-  function showSample(){const s=previewSamples[sampleIndex];$('#sample-image').src=s.image;$('#sample-image').alt=s.alt;$('#sample-caption').textContent=s.title;}
+  const zoomButton=$('#sheet-zoom'), sheetViewport=$('#sheet-viewport');
+  function setSheetZoom(enlarged){
+    sheetViewport.classList.toggle('enlarged',enlarged);
+    sheetViewport.scrollTop=0;
+    sheetViewport.scrollLeft=0;
+    zoomButton.textContent=enlarged?'Fit page':'Zoom in';
+  }
+  zoomButton?.addEventListener('click',()=>setSheetZoom(!sheetViewport.classList.contains('enlarged')));
+  function showSample(){
+    const s=previewSamples[sampleIndex];
+    $('#sample-image').src=s.image;
+    $('#sample-image').alt=s.alt;
+    $('#sample-caption').textContent=s.title;
+    if(zoomButton)setSheetZoom(false);
+  }
   $$('[data-sample]').forEach(b=>b.addEventListener('click',()=>{previewSamples=samples;
     const selected=$('[data-preview][aria-selected="true"]');
     sampleIndex=selected ? Number(selected.dataset.preview) : 0;
     showSample();openDialog('#sample-dialog');}));
   let previewSamples=samples;
   $$('[data-large-preview]').forEach(link=>link.addEventListener('click',event=>{
-    if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+    if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !sampleDialog.showModal)return;
     event.preventDefault();
     const topic=link.dataset.largePreview;
     previewSamples=config?.products.find(p=>p.id===topic)?.samples || JSON.parse(link.dataset.samples);
     sampleIndex=Math.max(0,previewSamples.findIndex(sample=>sample.image===link.getAttribute('href')));
-    $('[data-email-sample]',$('#sample-dialog')).dataset.emailSample=topic;
+    const emailButton=$('[data-email-sample]',sampleDialog);
+    if(emailButton)emailButton.dataset.emailSample=topic;
     showSample();
-    openDialog('#sample-dialog');
+    openDialog('#sample-dialog',link);
   }));
   $('#sample-prev').addEventListener('click',()=>{sampleIndex=(sampleIndex+previewSamples.length-1)%previewSamples.length;showSample();});
   $('#sample-next').addEventListener('click',()=>{sampleIndex=(sampleIndex+1)%previewSamples.length;showSample();});
   $('#sample-dialog').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){$('#sample-next').click();e.preventDefault();}if(e.key==='ArrowLeft'){$('#sample-prev').click();e.preventDefault();}});
+  // The Threads landing page uses the viewer independently of the signup form.
+  if(!sampleData)return;
   $$('[data-sample-download]').forEach(a=>a.addEventListener('click',()=>track('DownloadSample',{content_name:document.body.dataset.productId+' workbook sample'},true)));
 
   const compactMedia=matchMedia('(max-width:760px)');
   function compactSections(){ $$('.mobile-details').forEach(d=>d.open=!compactMedia.matches); }
   compactSections();compactMedia.addEventListener('change',compactSections);
-  const revealHash=()=>{if(!location.hash)return;const target=document.getElementById(location.hash.slice(1));const d=target?.closest('.mobile-details');if(d)d.open=true;};
-  revealHash();window.addEventListener('hashchange',revealHash);
+  function revealSection(hash){
+    const section=document.getElementById(hash.slice(1))?.closest('.mobile-details');
+    if(section)section.open=true;
+  }
+  $$('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>revealSection(link.hash)));
+  revealSection(location.hash);
+  window.addEventListener('hashchange',()=>revealSection(location.hash));
   $$('img:not(.product-art img)').forEach(img=>{const loaded=()=>img.classList.add('image-ready');img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();});
 
   const previews=$$('[data-preview]');

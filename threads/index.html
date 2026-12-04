@@ -10,7 +10,7 @@
   <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="/assets/braver-mondays-mark.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles.css?v=branded-buy-1">
+  <link rel="stylesheet" href="/styles.css?v=threads-preview-1">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Still working after 6pm?">
   <meta property="og:description" content="Braver Mondays makes practical workbooks for new managers. Peek inside or get all three for $35.">
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Braver Mondays workbooks for new managers">
   <meta name="twitter:card" content="summary_large_image">
-<script src="/app.js?v=persistent-buy-1" defer></script></head>
+<script src="/app.js?v=worksheet-flow-1" defer></script></head>
 <body class="threads-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
@@ -34,15 +34,15 @@
     <div class="threads-copy">
       <p class="eyebrow">PRACTICAL WORKBOOKS FOR NEW MANAGERS</p>
       <h1>Promoted to manager.<br><em>Still working after 6pm?</em></h1>
-      <p class="threads-intro">When your team’s questions fill the day, your own work slips into the evening. Start with one worksheet to plan what fits this week.</p>
+      <p class="threads-intro">Plan a week that fits, hand off a task with confidence, and prepare for a difficult conversation.</p>
       <p class="collection-offer"><strong>3 workbooks + 3 companion guides</strong> <span class="launch-pricing-saving">Save $22</span></p>
       <div class="collection-actions">
-        <a class="button primary" href="https://checkout.bravermondays.com/checkout?product=bundle&amp;utm_source=threads&amp;utm_medium=social">Get all 3, $35 <span aria-hidden="true">↗</span></a>
+        <a class="button primary" id="bundle-offer" href="https://checkout.bravermondays.com/checkout?product=bundle&amp;utm_source=threads&amp;utm_medium=social">Get all 3, $35 <span aria-hidden="true">↗</span></a>
         <a class="collection-sample-link" href="#workweek-preview">See a free worksheet <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <figure class="threads-preview" id="workweek-preview">
-      <a href="/assets/workweek-23.webp" aria-label="Open the full-size workweek worksheet">
+      <a data-large-preview="workweek" href="/assets/workweek-23.webp" data-samples="[{&quot;image&quot;:&quot;/assets/workweek-05.webp&quot;,&quot;title&quot;:&quot;1 of 3 · Find your real capacity&quot;,&quot;alt&quot;:&quot;Find your real capacity&quot;},{&quot;image&quot;:&quot;/assets/workweek-15.webp&quot;,&quot;title&quot;:&quot;2 of 3 · Draft your workload discussion&quot;,&quot;alt&quot;:&quot;Draft your workload discussion&quot;},{&quot;image&quot;:&quot;/assets/workweek-23.webp&quot;,&quot;title&quot;:&quot;3 of 3 · Your one-page weekly plan&quot;,&quot;alt&quot;:&quot;Your one-page weekly plan&quot;}]" aria-label="Enlarge the one-page workweek plan" aria-haspopup="dialog">
         <img src="/assets/workweek-23-small.webp" srcset="/assets/workweek-23-small.webp 640w, /assets/workweek-23.webp 1200w" sizes="(max-width: 760px) 88vw, 560px" alt="Your one-page workweek plan, a worksheet from the Manageable Workweek workbook" width="1200" height="849">
       </a>
       <figcaption>
@@ -56,6 +56,24 @@
       </figcaption>
     </figure>
   </main>
+  <dialog id="sample-dialog" class="sample-dialog" aria-labelledby="sample-title">
+    <div class="sample-head">
+      <h2 id="sample-title">Inside the Workweek workbook</h2>
+      <button class="dialog-close" type="button" data-close aria-label="Close worksheet preview">×</button>
+    </div>
+    <div class="sample-controls">
+      <button class="icon-button" id="sample-prev" type="button" aria-label="Previous worksheet">←</button>
+      <p id="sample-caption" aria-live="polite"></p>
+      <button class="icon-button" id="sample-next" type="button" aria-label="Next worksheet">→</button>
+    </div>
+    <div id="sheet-viewport" tabindex="0" role="region" aria-labelledby="sample-caption">
+      <img id="sample-image" alt="" width="1200" height="849">
+    </div>
+    <div class="sample-foot">
+      <button class="text-button" type="button" id="sheet-zoom" aria-controls="sheet-viewport">Zoom in</button>
+      <button class="button primary" type="button" data-close data-return-to="bundle-offer">Back to the offer</button>
+    </div>
+  </dialog>
   <footer class="threads-footer">
     <a href="/terms/">Purchase terms</a>
     <a href="/privacy/">Privacy</a>
