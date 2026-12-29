@@ -21,7 +21,7 @@
     catch { return undefined; }
   };
   const allowed = () => location.origin === site && preference() === 'granted';
-  let started = false;
+  let started = false, loaded = false;
   function tag(){ (window.dataLayer ||= []).push(arguments); }
   function start(){
     if (!allowed() || started) return;
@@ -29,15 +29,15 @@
     window['ga-disable-'+ga] = false;
     window.gtag = tag;
     const adOff = {ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
-    tag('consent','default',{analytics_storage:'denied',...adOff});
-    tag('consent','update',{analytics_storage:'granted',...adOff});
-    tag('js',new Date());
+    // The entire tag is blocked until opt-in. Configure the initial state once.
+    tag('consent',loaded?'update':'default',{analytics_storage:'granted',...adOff});
+    if(!loaded)tag('js',new Date());
     let referrer = '';
     try { referrer = new URL(document.referrer).origin + '/'; } catch {}
     // Never forward URL parameters from Kit, recovery links or payment providers.
     const path = document.body.dataset.page==='404' || !/^\/(?:[a-z-]+\/)*$/.test(location.pathname)
       ? '/404.html' : location.pathname;
-    const config = {send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
+    const config = {send_page_view:!bridge, allow_google_signals:false, allow_ad_personalization_signals:false,
       cookie_flags:'SameSite=Lax;Secure',cookie_expires:15552000,
       page_location: site+(bridge?'/checkout/confirmed/':path),
       page_referrer: bridge?site+'/':referrer};
@@ -50,12 +50,13 @@
       if(path==='/threads/')config.campaign_source ||= 'threads';
     }
     tag('config',ga,config);
+    if(loaded)return;
+    loaded=true;
     const script=document.createElement('script');
     script.async=true;
     script.src='https://www.googletagmanager.com/gtag/js?id='+ga;
     script.referrerPolicy='no-referrer';
     document.head.append(script);
-    if(!bridge) tag('event','page_view',{send_to:ga});
   }
   function emit(name,params={}){
     if(!allowed())return;
@@ -81,7 +82,7 @@
       const key='bm_purchase_'+txn;
       try { if(localStorage.getItem(key))return; } catch {}
       seen.add(txn);
-      emit('purchase',{transaction_id:txn,...ecommerce(id,cents/100),event_callback:()=>{
+      emit('purchase',{transaction_id:txn,workbook:id,...ecommerce(id,cents/100),event_callback:()=>{
         if(!allowed())return;
         try{localStorage.setItem(key,String(Date.now()));}catch{}
       }});
