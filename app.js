@@ -3,9 +3,7 @@
   const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
   const currentProduct = () => config?.products?.find(p=>p.id===document.body.dataset.productId);
-  let sampleIndex=0, config=null, pixelReady=false, pageTracked=false, selectedTopic=null, sampleChooser=false;
-  let consent=null;
-  try {const c=JSON.parse(localStorage.getItem('bravermondays_consent_v1') || localStorage.getItem('firstlead_consent_v1'));if(c && ['granted','denied'].includes(c.value) && Date.now()-c.at<180*86400000)consent=c.value;} catch {}
+  let sampleIndex=0, config=null, selectedTopic=null, sampleChooser=false;
   const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fromThreads = location.pathname==='/threads/' || new URLSearchParams(location.search).get('utm_source')?.toLowerCase()==='threads';
   const checkoutOrigins = new Set(['https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev', 'https://checkout.bravermondays.com']);
@@ -103,7 +101,6 @@
   $('#sample-dialog').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){$('#sample-next').click();e.preventDefault();}if(e.key==='ArrowLeft'){$('#sample-prev').click();e.preventDefault();}});
   // The Threads landing page uses the viewer independently of the signup form.
   if(!sampleData)return;
-  $$('[data-sample-download]').forEach(a=>a.addEventListener('click',()=>track('DownloadSample',{content_name:document.body.dataset.productId+' workbook sample'},true)));
 
   const compactMedia=matchMedia('(max-width:760px)');
   function compactSections(){ $$('.mobile-details').forEach(d=>d.open=!compactMedia.matches); }
@@ -202,7 +199,6 @@
     const form=e.target,settings=signupSettings(selectedTopic);
     if(!settings?.enabled||!validSignupAction(settings.action)||!form.reportValidity()){e.preventDefault();$('#signup-status').textContent='Signup is not available yet. Please try again later.';return;}
     form.action=settings.action;$('#sample-field').disabled=true;/* the workbook choice only routes to the right Kit form; it is not sent to Kit */
-    track('SignupFormSubmitted',{intent:'sample',workshop:selectedTopic},true);
     if(!window.fetch||!window.FormData)return; // very old browsers: post straight to Kit's own page
     e.preventDefault();
     const email=$('#signup-email').value.trim(),name=$('#signup-name').value.trim().split(/\s+/)[0]||'';
@@ -219,7 +215,10 @@
     pendingSignup = null;
     configureSignup();
     if(outcome==='kit'){ $('#sample-field').disabled=true; form.submit(); return; }
-    if(outcome==='ok')showSignupDone(email,name);else $('#signup-status').textContent=kitError(outcome);
+    if(outcome==='ok'){
+      showSignupDone(email,name);
+      document.dispatchEvent(new CustomEvent('bm:sample-request',{detail:selectedTopic}));
+    }else $('#signup-status').textContent=kitError(outcome);
   });
   // Coming back from Kit's page with the Back button: make the form usable again.
   window.addEventListener('pageshow',e=>{if(e.persisted&&$('#email-dialog').open)configureSignup();});
@@ -250,13 +249,6 @@
     }).catch(() => { /* The original PDF link can still be used directly. */ });
   });
   function renderTestimonials(){const container=$('#testimonial-quotes');if(!container)return;container.replaceChildren();const approved=(config.testimonials||[]).filter(t=>t.approved&&t.quote&&t.name);const section=$('#testimonials');section.hidden=!approved.length;if(section.hidden)return;const eyebrow=document.createElement('p'),heading=document.createElement('h2');eyebrow.className='eyebrow';eyebrow.textContent='FROM WORKBOOK BUYERS';heading.textContent='How it helped at work.';container.append(eyebrow,heading);approved.slice(0,3).forEach(t=>{const figure=document.createElement('figure'),quote=document.createElement('blockquote'),caption=document.createElement('figcaption');quote.textContent=t.quote;caption.textContent=t.name+(t.role?' · '+t.role:'');figure.append(quote,caption);container.append(figure);});$('#testimonials').hidden=!container.childElementCount;}
-  // Purchase is intentionally never emitted from a button or a client-controlled return URL.
-  // Verified payment completion belongs to the checkout provider / server integration.
-  function track(name,data={},custom=false){if(consent==='granted'&&pixelReady&&typeof window.fbq==='function')window.fbq(custom?'trackCustom':'track',name,data);}
-  function startMeasurement(){if(!config?.metaPixelId||config.reviewMode||consent!=='granted'||!/^\d{5,25}$/.test(config.metaPixelId))return;if(!pixelReady){const n=window.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};n.push=n;n.loaded=true;n.version='2.0';n.queue=[];window._fbq=n;window.fbq('consent','grant');window.fbq('init',config.metaPixelId);const s=document.createElement('script');s.async=true;s.src='https://connect.facebook.net/en_US/fbevents.js';document.head.append(s);pixelReady=true;}else window.fbq('consent','grant');if(!pageTracked){track('PageView');if(document.body.dataset.page==='product'){const p=currentProduct();track('ViewContent',{content_ids:[p.id],content_type:'product',content_name:p.title,value:p.price,currency:p.currency});}pageTracked=true;}}
-  function saveConsent(value){consent=value;try{localStorage.setItem('bravermondays_consent_v1',JSON.stringify({value,at:Date.now()}));}catch{}$('#cookie-banner').hidden=true;if($('#cookie-dialog').open)$('#cookie-dialog').close();if(value==='granted')startMeasurement();else if(pixelReady)window.fbq('consent','revoke');}
-  $$('[data-consent]').forEach(b=>b.addEventListener('click',()=>saveConsent(b.dataset.consent)));
-  $$('[data-cookie-settings]').forEach(b=>b.addEventListener('click',()=>{const enabled=config?.metaPixelId&&!config.reviewMode;$('#cookie-explanation').textContent=enabled?'Optional advertising measurement helps us understand visits and workbook interest. It stays off unless you allow it. Your choice is saved on this device.':'Optional advertising tracking is currently off. Your choice is saved on this device.';openDialog('#cookie-dialog');}));
   const angle=new URLSearchParams(location.search).get('angle');
   const angles={'missed-deadline':'A missed deadline needs a conversation. Find words that address the impact and leave room to understand what happened.','former-peer':'Leading people who used to be your peers? Prepare a conversation that makes expectations clear and leaves room for their view.','workload':'Another priority, the same team. Prepare to explain the capacity gap and ask for a decision you can work with.'};
   if(angles[angle]&&$('#campaign-intro')){$('#campaign-intro').textContent=angles[angle];activateMoment({'missed-deadline':0,'former-peer':1,'workload':2}[angle]);}
@@ -322,7 +314,7 @@
   function configurePurchases(root=document){
     root.querySelectorAll('[data-buy]').forEach(configurePurchase);
   }
-  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();if(config.metaPixelId&&!config.reviewMode){$('#cookie-banner').hidden=!!consent;startMeasurement();}}).catch(()=>{ /* The published purchase links work independently of the settings request. */ });
+  fetch('/site-config.json', {cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.json();}).then(c=>{config=c;configurePurchases();configureSignup();renderCatalog();renderTestimonials();}).catch(()=>{ /* The published purchase links work independently of the settings request. */ });
   if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     document.documentElement.classList.add('js-motion');
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{

@@ -814,3 +814,17 @@ body[data-product-id="difficult-conversations"] { --book-paper: #f2ded1; }
   .home-method .home-section-heading { margin: 0; }
   .method-art img { aspect-ratio: 2.1; object-fit: cover; }
 }
+
+/* Keep both options visible above the floating workbook offer. */
+#cookie-banner[hidden] { display: none !important; }
+#cookie-banner { z-index: 100; gap: 16px; padding: 14px 18px; max-height: 55vh; overflow: auto; }
+#cookie-banner p { font-size: 13px; line-height: 1.45; margin: 0; }
+#cookie-banner a, #cookie-dialog a { text-decoration: underline; }
+#cookie-banner .button, #cookie-dialog .cookie-actions .button { flex: 1 1 auto; min-height: 44px; font-size: 13px; line-height: 1.2; white-space: normal; padding: 10px 14px; }
+#cookie-banner .button.secondary, #cookie-dialog .button.secondary { border: 1px solid var(--teal); }
+footer [data-cookie-settings] { color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+@media(max-width:760px) {
+  #cookie-banner { padding: 12px 14px; }
+  #cookie-banner .button, #cookie-dialog .cookie-actions .button { padding: 9px 6px; }
+  #cookie-dialog .cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+}
