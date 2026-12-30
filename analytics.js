@@ -134,6 +134,11 @@
     else if(allowed())start();
   });
 
+  // Record a worksheet action only. The visitor's answers never enter analytics.
+  document.addEventListener('bm:worksheet',e=>{
+    const {id,action}=e.detail||{};
+    if(products.has(id)&&['example','copy','print'].includes(action))emit('worksheet_'+action,{workbook:id});
+  });
   document.addEventListener('bm:sample-request',e=>{
     if(products.has(e.detail))emit('sample_request',{workbook:e.detail,items:[item(e.detail)]});
   });
