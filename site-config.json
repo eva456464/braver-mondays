@@ -17,8 +17,8 @@
       "checkoutUrl": "https://checkout.bravermondays.com/checkout?product=workweek",
       "path": "/workbooks/manageable-workweek/",
       "image": "/assets/workweek-01.webp",
-      "workbookPages": 24,
-      "guidePages": 12,
+      "workbookPages": 32,
+      "guidePages": 17,
       "checkoutHeading": "Make room for your next week.",
       "samplePdf": "/assets/manageable-workweek-sample.pdf",
       "samples": [
@@ -55,8 +55,8 @@
       "checkoutUrl": "https://checkout.bravermondays.com/checkout?product=delegation",
       "path": "/workbooks/delegation/",
       "image": "/assets/delegation-01.webp",
-      "workbookPages": 20,
-      "guidePages": 10,
+      "workbookPages": 28,
+      "guidePages": 15,
       "checkoutHeading": "Your clearer hand-off starts here.",
       "samplePdf": "/assets/delegation-sample.pdf",
       "samples": [
@@ -93,8 +93,8 @@
       "checkoutUrl": "https://checkout.bravermondays.com/checkout?product=difficult-conversations",
       "path": "/workbooks/difficult-conversations/",
       "image": "/assets/workbook-01.webp",
-      "workbookPages": 20,
-      "guidePages": 11,
+      "workbookPages": 28,
+      "guidePages": 15,
       "checkoutHeading": "Your conversation starts here.",
       "samplePdf": "/assets/difficult-conversation-sample.pdf",
       "samples": [
@@ -131,7 +131,8 @@
     "currency": "USD",
     "checkoutUrl": "https://checkout.bravermondays.com/checkout?product=bundle",
     "image": "/assets/workbook-01.webp",
-    "checkoutEnabled": true
+    "checkoutEnabled": true,
+    "description": "Three workbooks and guides, four reusable tools, three phone cards and an exclusive eight-page 30-day planner."
   },
   "deliveryMode": "immediate",
   "mode": "direct-paypal",

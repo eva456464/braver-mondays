@@ -815,7 +815,7 @@ body[data-product-id="difficult-conversations"] { --book-paper: #f2ded1; }
   .method-art img { aspect-ratio: 2.1; object-fit: cover; }
 }
 
-/* Keep both options visible above the floating workbook offer. */
+/* Keep both choices available independently of the purchase link. */
 #cookie-banner[hidden] { display: none !important; }
 #cookie-banner { z-index: 100; gap: 16px; padding: 14px 18px; max-height: 55vh; overflow: auto; }
 #cookie-banner p { font-size: 13px; line-height: 1.45; margin: 0; }
@@ -827,4 +827,39 @@ footer [data-cookie-settings] { color: inherit; font: inherit; text-decoration: 
   #cookie-banner { padding: 12px 14px; }
   #cookie-banner .button, #cookie-dialog .cookie-actions .button { padding: 9px 6px; }
   #cookie-dialog .cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+}
+
+/* One fixed control at a time. Keep the page readable during consent and typing. */
+body:has(#cookie-banner:not([hidden])) .purchase-bar,
+body:has(.mobile-menu[open]) .purchase-bar,
+body:has(textarea:focus, input:focus, [contenteditable]:focus) .purchase-bar { display:none; }
+body:has(.purchase-bar) #cookie-banner { bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+.guide-included p + p { margin-top: .75em; }
+@media (max-width: 760px) {
+  body #cookie-banner, body:has(.purchase-bar) #cookie-banner {
+    bottom: 0; width:100%; max-width:none; border-radius:0; border-width:1px 0 0;
+    padding: 10px max(14px,env(safe-area-inset-right, 0px)) max(10px,env(safe-area-inset-bottom, 0px)) max(14px,env(safe-area-inset-left, 0px));
+    box-shadow:0 -4px 16px rgba(27,51,40,.08);
+  }
+  #cookie-banner p { font-size:13px; line-height:1.35; text-align:left; }
+  #cookie-banner > div { margin-top:8px; display:flex; gap:8px; }
+  #cookie-banner > div .button { flex:1 1 0; min-width:0; padding:8px 3px; min-height:44px; }
+  body:has(#cookie-banner:not([hidden])) > footer { padding-bottom:calc(150px + env(safe-area-inset-bottom,0px)); }
+  .purchase-bar { bottom:max(10px,env(safe-area-inset-bottom,0px)); }
+}
+@media (max-height:440px) {
+  .purchase-bar { display:none; }
+  #cookie-banner { max-height:44vh; }
+}
+
+@media (max-width:760px) {
+  .home-hero .home-hero-inner { padding-top:18px; }
+  .home-hero .home-intro { margin:13px 0 8px; }
+  .home-hero .desk-caption { display:flex; flex-direction:row; align-items:baseline; justify-content:space-between; gap:5px; }
+  .home-hero .desk-caption strong { font-size:13px; }
+  .hero .hero-copy .offer-note, .hero .hero-copy .product-label { font-size:13px; line-height:1.5; }
+}
+@media (max-width:365px) {
+  .home-hero .desk-caption > span { font-size:14px; }
+  .home-hero .desk-caption strong { font-size:12px; }
 }
