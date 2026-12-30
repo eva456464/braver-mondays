@@ -156,6 +156,11 @@
       emit('begin_checkout',data);
       return;
     }
+    if(url.origin===site && url.pathname==='/guides/downloads/first-one-on-one.pdf'){
+      emit('file_download',{file_name:'first-one-on-one.pdf',file_extension:'pdf',
+        workbook:'first-one-on-one',download_type:'resource',download_method:'click'});
+      return;
+    }
     if(link.matches('.samples-open,.samples-download')){
       const original=document.querySelector('.samples-open');
       if(!original)return;
