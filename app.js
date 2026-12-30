@@ -5,13 +5,19 @@
   const currentProduct = () => config?.products?.find(p=>p.id===document.body.dataset.productId);
   let sampleIndex=0, config=null, selectedTopic=null, sampleChooser=false;
   const escape = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fromThreads = location.pathname==='/threads/' || new URLSearchParams(location.search).get('utm_source')?.toLowerCase()==='threads';
+  // This worksheet can be found on Google or through internal links as well as Threads.
+  function threadsReferral(){
+    const source = new URLSearchParams(location.search).get('utm_source');
+    if(source)return source.toLowerCase()==='threads';
+    try{return /(^|\.)threads\.(net|com)$/.test(new URL(document.referrer).hostname);}catch{return false;}
+  }
+  const fromThreads = threadsReferral();
   const checkoutOrigins = new Set(['https://braver-mondays-checkout.braver-mondays-direct-checkout.workers.dev', 'https://checkout.bravermondays.com']);
   function checkoutHref(value){
     try{
       const url=new URL(value);
       if(!checkoutOrigins.has(url.origin)||url.pathname!=='/checkout')return '';
-      if(fromThreads)url.searchParams.set('utm_source','threads');
+      if(fromThreads){url.searchParams.set('utm_source','threads');if(location.pathname==='/threads/')url.searchParams.set('utm_medium','social');}
       return url.href;
     }catch{return '';}
   }
@@ -26,7 +32,7 @@
     });
   }
   if(fromThreads){
-    $$('a[data-buy][href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
+    $$('a[data-buy][href],#bundle-offer[href]').forEach(link=>{const href=checkoutHref(link.href);if(href)link.href=href;});
     carryThreadsSource();
   }
   let openingLink;

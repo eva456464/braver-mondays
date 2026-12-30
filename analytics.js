@@ -3,6 +3,12 @@
   const site = 'https://bravermondays.com';
   const checkout = 'https://checkout.bravermondays.com';
   const ga = 'G-2B1QJ9970S';
+  // This worksheet can be found on Google or through internal links as well as Threads.
+  function threadsReferral(){
+    const source = new URLSearchParams(location.search).get('utm_source');
+    if(source)return source.toLowerCase()==='threads';
+    try{return /(^|\.)threads\.(net|com)$/.test(new URL(document.referrer).hostname);}catch{return false;}
+  }
   const bridge = location.pathname === '/measurement/';
   const products = new Map([
     ['workweek',['Plan a More Manageable Workweek',19]],
@@ -47,7 +53,7 @@
         const val=query.get('utm_'+key);
         if(val && /^[a-z0-9_-]{1,70}$/i.test(val))config[key==='campaign'?'campaign_name':'campaign_'+key]=val;
       }
-      if(path==='/threads/')config.campaign_source ||= 'threads';
+      if(path==='/threads/' && threadsReferral()){config.campaign_source='threads';config.campaign_medium ||= 'social';}
     }
     tag('config',ga,config);
     if(loaded)return;

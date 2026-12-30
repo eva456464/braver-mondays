@@ -136,3 +136,19 @@
 @media (max-width: 700px) {
   .guide-choices { grid-template-columns: 1fr; gap: 2rem; }
 }
+
+.guide-reading.guide-extra {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 45rem;
+  margin: clamp(2.25rem, 5vw, 4rem) auto 0;
+  padding: clamp(1.2rem, 3.5vw, 2.25rem);
+  background: var(--mint);
+  border-radius: .5rem;
+  color: var(--ink);
+  text-align: left;
+  scroll-margin-top: 6rem;
+}
+.threads-main .guide-extra { margin-top: 0; }
+.threads-intro a { color: var(--teal); text-decoration: underline; }
+.guide-extra p:last-child { margin-bottom: 0; }
